@@ -12,9 +12,12 @@
 ;   slow_feed   second, measuring probe                      (default 25)
 ;   retract     how far to lift after zeroing                (default 5)
 ;
-; G38.2 stops with an error if it travels max_travel without contact, or if
-; the probe is already tripped when it starts. Modal state (G90/G91, feed,
-; units) is saved on entry and restored on return.
+; Modal state (G90/G91, units, feed mode, feed) is saved on entry and
+; restored on every way out, including when it stops with an error, so a
+; following MDI move behaves as it did before the call.
+;
+; Needs the probe on motion.digital-in-00 (see remora-flexi.hal) so M66 can
+; check it before each probing move.
 
 o<probe_z> sub
 
@@ -39,17 +42,41 @@ o<probe_z> sub
   #<backoff> = 1       ; lift between the coarse and the measuring probe
 
   ; Never probe with a cutter loaded: the probe input would not trip and
-  ; G38.2 would drive the tool into the stock.
+  ; the probing move would drive the tool into the stock.
   o140 if [#5400 NE 99]
     (abort, probe_z: load the probe first with M61 Q99 G43 H99)
   o140 endif
 
-  M73                  ; restore modal state when this sub returns
+  ; A probing move started with the probe already touching is an error that
+  ; would skip the mode restore below, so check first, before changing modes.
+  M66 P0 L0
+  o150 if [#5399 EQ 1]
+    (abort, probe_z: probe is already touching, move it clear first)
+  o150 endif
+
+  M70                  ; save modal state; every exit below restores it (M72)
   G21 G94 G91          ; mm, feed per minute, relative moves
 
-  G38.2 Z-[#<max>] F[#<fast>]           ; coarse probe
+  ; G38.3 doesn't error on a miss, so the result is checked here and the
+  ; modes are restored before stopping.
+  G38.3 Z-[#<max>] F[#<fast>]           ; coarse probe
+  o160 if [#5070 EQ 0]
+    M72
+    (abort, probe_z: no contact within max_travel)
+  o160 endif
+
   G0 Z[#<backoff>]
-  G38.2 Z-[#<backoff> * 2] F[#<slow>]   ; measuring probe
+  M66 P0 L0
+  o170 if [#5399 EQ 1]
+    M72
+    (abort, probe_z: probe still touching after backing off)
+  o170 endif
+
+  G38.3 Z-[#<backoff> * 2] F[#<slow>]   ; measuring probe
+  o180 if [#5070 EQ 0]
+    M72
+    (abort, probe_z: no contact on the measuring probe)
+  o180 endif
 
   ; #5063 is the Z where the probe tripped, in the current coordinates.
   ; Make that point Z0: set the current position to its height above it.
@@ -57,6 +84,7 @@ o<probe_z> sub
   G10 L20 P0 Z[#<_z> - #<touched>]
 
   G0 Z[#<retract>]
+  M72                  ; back to the caller's G90/G91, feed, etc.
   (DEBUG, probe_z: Z0 set at contact, probe now at Z%.3f[#<_z>])
 
 o<probe_z> endsub

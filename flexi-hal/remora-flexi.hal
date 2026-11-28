@@ -123,6 +123,8 @@
 # Probe
 	# PROBE reads TRUE at rest and FALSE on contact, so motion gets the inverted pin
 	net probe_input motion.probe-input <= flexi.input.PROBE.not
+	# Also on digital-in-00, so G-code can read it with M66 P0 L0 (probe routines check it)
+	net probe_input => motion.digital-in-00
 
 # Tool change: no tool changer, so tool-prepare is looped straight back.
 # For an Axis prompt on M6, uncomment the hal_manualtoolchange lines.

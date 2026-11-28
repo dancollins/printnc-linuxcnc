@@ -1,0 +1,24 @@
+; probe_guard - the checks every public probe_* routine makes before it
+; moves anything. Not meant to be called on its own.
+;
+;   o<probe_guard> call
+;
+; Stops unless the probe (T99) is loaded, so a probing move can never drive
+; a cutter into the stock, and unless the probe is clear, since a probing
+; move started while touching is an error that would skip the caller's mode
+; restore. Runs before the caller's M70, so stopping here leaves the modes
+; as they were.
+
+o<probe_guard> sub
+
+  o100 if [#5400 NE 99]
+    (abort, probe: load the probe first with M6 T99)
+  o100 endif
+
+  M66 P0 L0
+  o110 if [#5399 EQ 1]
+    (abort, probe: probe is already touching, move it clear first)
+  o110 endif
+
+o<probe_guard> endsub
+M2

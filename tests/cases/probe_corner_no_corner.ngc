@@ -1,0 +1,4 @@
+; probe_corner needs a corner number
+G21 G90
+o<probe_corner> call
+M2

@@ -1,0 +1,4 @@
+; probe_x needs a step_out (its sign says which side of the face)
+G21 G90
+o<probe_x> call [0] [3]
+M2

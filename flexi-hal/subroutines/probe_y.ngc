@@ -1,0 +1,46 @@
+; probe_y - find a face perpendicular to Y and set Y0 there.
+;
+;   o<probe_y> call [step_out] [step_down] [report]
+;
+; Start with the probe (T99) loaded, above the stock and inside the face.
+; The probe steps out by step_out (its sign is the side of the face you're
+; on: +5 for a face on the +Y side of the stock, -5 for one on the -Y side),
+; drops by step_down, probes back towards the face, then returns to the start.
+;
+;   step_out   required, mm, signed; far enough to clear the face
+;   step_down  mm below the start Z to probe at (0 = at the start Z)
+;   report     0 or left out: set Y0 of the active work offset at the face
+;              1: only report it
+;
+; The face position (before any zeroing) is left in #<_probe_y>. Modal
+; state is restored on every way out.
+
+o<probe_y> sub
+
+  o100 if [#1 EQ 0]
+    (abort, probe_y: give step_out, e.g. o<probe_y> call [5] [3])
+  o100 endif
+
+  o<probe_guard> call
+
+  M70                  ; save modal state; every exit below restores it (M72)
+  G21 G90 G94
+
+  o<probe_edge> call [1] [#1] [#2]
+  o110 if [#<_probe_err> NE 0]
+    M72
+    o<probe_abort> call
+  o110 endif
+  #<_probe_y> = #<_value>
+
+  o120 if [#3 EQ 0]
+    G10 L20 P0 Y[#<_y> - #<_probe_y>]
+    (DEBUG, probe_y: Y0 set at the face, was Y#<_probe_y>)
+  o120 else
+    (DEBUG, probe_y: face at Y#<_probe_y>)
+  o120 endif
+
+  M72
+
+o<probe_y> endsub
+M2

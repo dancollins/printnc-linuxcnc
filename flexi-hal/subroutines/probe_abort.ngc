@@ -1,0 +1,39 @@
+; probe_abort - stop with a message after a failed probing move. Not meant
+; to be called on its own.
+;
+;   M72                    ; caller restores its modes first
+;   o<probe_abort> call
+;
+; Reports #<_probe_err>, #<_probe_err_axis> and #<_probe_err_dir> as set by
+; probe_axis.
+
+o<probe_abort> sub
+
+  #<a> = #<_probe_err_axis>
+  #<d> = #<_probe_err_dir>
+  o100 if [[#<a> EQ 0] AND [#<d> GT 0]]
+    (DEBUG, probe: failed probing towards X+)
+  o100 elseif [#<a> EQ 0]
+    (DEBUG, probe: failed probing towards X-)
+  o100 elseif [[#<a> EQ 1] AND [#<d> GT 0]]
+    (DEBUG, probe: failed probing towards Y+)
+  o100 elseif [#<a> EQ 1]
+    (DEBUG, probe: failed probing towards Y-)
+  o100 elseif [#<d> GT 0]
+    (DEBUG, probe: failed probing towards Z+)
+  o100 else
+    (DEBUG, probe: failed probing towards Z-)
+  o100 endif
+
+  o110 if [#<_probe_err> EQ 1]
+    (abort, probe: no contact within [PROBE]MAX_SEEK)
+  o110 elseif [#<_probe_err> EQ 2]
+    (abort, probe: probe still touching after backing off)
+  o110 elseif [#<_probe_err> EQ 3]
+    (abort, probe: probe touching before a probing move)
+  o110 else
+    (abort, probe: probing failed)
+  o110 endif
+
+o<probe_abort> endsub
+M2

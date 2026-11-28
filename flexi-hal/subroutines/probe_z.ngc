@@ -1,91 +1,48 @@
 ; probe_z - probe straight down onto the stock and set Z0 of the active work
 ; offset at the point of contact.
 ;
-; Start with the probe (T99) loaded and a few mm above the surface:
+; Start with the probe (T99) loaded and a few mm above the surface (no more
+; than [PROBE]MAX_SEEK):
 ;   M6 T99
 ;   o<probe_z> call
-;   o<probe_z> call [max_travel] [fast_feed] [slow_feed] [retract]
+;   o<probe_z> call [retract] [report]
 ;
-; All arguments are optional (0 or left out = default), in mm and mm/min:
-;   max_travel  how far down to search before giving up      (default 10)
-;   fast_feed   first, coarse probe                          (default 150)
-;   slow_feed   second, measuring probe                      (default 25)
-;   retract     how far to lift after zeroing                (default 5)
+;   retract  how far above the surface to finish (0 or left out = 5 mm)
+;   report   0 or left out: set Z0 at the surface; 1: only report it
 ;
-; Modal state (G90/G91, units, feed mode, feed) is saved on entry and
-; restored on every way out, including when it stops with an error, so a
-; following MDI move behaves as it did before the call.
-;
-; Needs the probe on motion.digital-in-00 (see remora-flexi.hal) so M66 can
-; check it before each probing move.
+; Feeds and search distance are in the [PROBE] section of the ini. The
+; surface height (before any zeroing) is left in #<_probe_z>. Modal state
+; (G90/G91, units, feed mode, feed) is restored on every way out.
 
 o<probe_z> sub
 
-  #<max>     = #1
-  #<fast>    = #2
-  #<slow>    = #3
-  #<retract> = #4
-
-  o100 if [#<max> LE 0]
-    #<max> = 10
-  o100 endif
-  o110 if [#<fast> LE 0]
-    #<fast> = 150
-  o110 endif
-  o120 if [#<slow> LE 0]
-    #<slow> = 25
-  o120 endif
-  o130 if [#<retract> LE 0]
+  #<retract> = #1
+  o100 if [#<retract> LE 0]
     #<retract> = 5
-  o130 endif
+  o100 endif
 
-  #<backoff> = 1       ; lift between the coarse and the measuring probe
-
-  ; Never probe with a cutter loaded: the probe input would not trip and
-  ; the probing move would drive the tool into the stock.
-  o140 if [#5400 NE 99]
-    (abort, probe_z: load the probe first with M6 T99)
-  o140 endif
-
-  ; A probing move started with the probe already touching is an error that
-  ; would skip the mode restore below, so check first, before changing modes.
-  M66 P0 L0
-  o150 if [#5399 EQ 1]
-    (abort, probe_z: probe is already touching, move it clear first)
-  o150 endif
+  o<probe_guard> call
 
   M70                  ; save modal state; every exit below restores it (M72)
-  G21 G94 G91          ; mm, feed per minute, relative moves
+  G21 G90 G94
 
-  ; G38.3 doesn't error on a miss, so the result is checked here and the
-  ; modes are restored before stopping.
-  G38.3 Z-[#<max>] F[#<fast>]           ; coarse probe
-  o160 if [#5070 EQ 0]
+  o<probe_axis> call [2] [-1]
+  o110 if [#<_probe_err> NE 0]
     M72
-    (abort, probe_z: no contact within max_travel)
-  o160 endif
+    o<probe_abort> call
+  o110 endif
+  #<_probe_z> = #<_value>
 
-  G0 Z[#<backoff>]
-  M66 P0 L0
-  o170 if [#5399 EQ 1]
-    M72
-    (abort, probe_z: probe still touching after backing off)
-  o170 endif
+  G0 Z[#<_probe_z> + #<retract>]
 
-  G38.3 Z-[#<backoff> * 2] F[#<slow>]   ; measuring probe
-  o180 if [#5070 EQ 0]
-    M72
-    (abort, probe_z: no contact on the measuring probe)
-  o180 endif
+  o120 if [#2 EQ 0]
+    G10 L20 P0 Z[#<_z> - #<_probe_z>]
+    (DEBUG, probe_z: Z0 set at the surface, was Z#<_probe_z>)
+  o120 else
+    (DEBUG, probe_z: surface at Z#<_probe_z>)
+  o120 endif
 
-  ; #5063 is the Z where the probe tripped, in the current coordinates.
-  ; Make that point Z0: set the current position to its height above it.
-  #<touched> = #5063
-  G10 L20 P0 Z[#<_z> - #<touched>]
-
-  G0 Z[#<retract>]
-  M72                  ; back to the caller's G90/G91, feed, etc.
-  (DEBUG, probe_z: Z0 set at contact, probe now at Z%.3f[#<_z>])
+  M72
 
 o<probe_z> endsub
 M2

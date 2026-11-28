@@ -6,7 +6,8 @@
 ;
 ; Start above the boss, roughly centred, a few mm above the top (no more
 ; than [PROBE]MAX_SEEK). Faces are probed depth below the top, stepping out
-; size/2 + OUT from the centre. Ends above the centre at the start Z.
+; size/2 + OUT from the centre. After the top, moves happen
+; [PROBE]CLEARANCE above it, and it ends there above the centre.
 ;
 ; Results (current work coordinates, before any zeroing) go in
 ; #<_probe_x>, #<_probe_y> (centre), #<_probe_z> (top) and
@@ -23,7 +24,6 @@ o<probe_boss_measure> sub
 
   #<hx> = [#1 / 2 + #<OUT>]
   #<hy> = [#2 / 2 + #<OUT>]
-  #<z0> = #<_z>
 
   ; Top
   o<probe_axis> call [2] [-1]
@@ -31,8 +31,8 @@ o<probe_boss_measure> sub
     o<probe_boss_measure> return
   o100 endif
   #<_probe_z> = #<_value>
-  G0 Z#<z0>
-  #<down> = [#<z0> - #<_probe_z> + #3]
+  G0 Z[#<_probe_z> + #<_ini[PROBE]CLEARANCE>]   ; known height from here on
+  #<down> = [#<_ini[PROBE]CLEARANCE> + #3]
 
   ; X, then Y, then X again now that Y is centred. Each pair ends over the
   ; centre it found.

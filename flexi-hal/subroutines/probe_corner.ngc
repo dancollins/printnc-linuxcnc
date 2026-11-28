@@ -16,9 +16,13 @@
 ; Start with the probe (T99) loaded, jogged over the corner to within a
 ; couple of mm, a few mm above the top (no more than [PROBE]MAX_SEEK). From
 ; there ("home"):
-;   1. step IN onto the stock in X and Y, probe down for the top, back home;
+;   1. step IN onto the stock in X and Y, probe down for the top, then go
+;      to [PROBE]CLEARANCE above it and back over home;
 ;   2. step ALONG the X face, step OUT past it and down, probe X, back home;
 ;   3. step ALONG the Y face, step OUT past it and down, probe Y, back home.
+; After the top is found, everything happens at CLEARANCE above it, so the
+; start height doesn't matter, and it ends there over home (Z1 once Z0 is
+; set, with the default CLEARANCE of 1 mm).
 ; The offsets are set together at the end. The corner (before any zeroing)
 ; is left in #<_probe_x>, #<_probe_y> and #<_probe_z>. Modal state is
 ; restored on every way out.
@@ -60,7 +64,6 @@ o<probe_corner> sub
 
   #<x0> = #<_x>
   #<y0> = #<_y>
-  #<z0> = #<_z>
 
   ; 1. Top
   G1 X[#<x0> - #<sx> * #<IN>] Y[#<y0> - #<sy> * #<IN>] F#<_ini[PROBE]MOVE_FEED>
@@ -70,10 +73,10 @@ o<probe_corner> sub
     o<probe_abort> call
   o120 endif
   #<top> = #<_value>
-  G0 Z#<z0>
+  G0 Z[#<top> + #<_ini[PROBE]CLEARANCE>]   ; known height from here on
   G0 X#<x0> Y#<y0>
 
-  #<down> = [#<z0> - #<top> + #<depth>]
+  #<down> = [#<_ini[PROBE]CLEARANCE> + #<depth>]
 
   ; 2. X face: along it in Y, then out and back in X
   G1 Y[#<y0> - #<sy> * #<ALONG>] F#<_ini[PROBE]MOVE_FEED>

@@ -1,0 +1,15 @@
+; probe_corner started high (8 mm above a top at Z10): once the top is found,
+; it moves at CLEARANCE (1 mm) above it, probes the faces at top - depth
+; (Z7), and ends over the start at Z11, whatever the start height was.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 1
+#<_sim_x0> = 0
+#<_sim_x1> = 50
+#<_sim_y0> = 0
+#<_sim_y1> = 30
+#<_sim_top> = 10
+G0 X1.5 Y-1 Z18
+o<probe_corner> call [0] [0] [1]
+M2

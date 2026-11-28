@@ -14,12 +14,13 @@
 ; 4. Back up to machine Z max. Cutting tools then go over work X0 Y0,
 ;    leaving Z at max; the probe stays over the toolsetter.
 ;
-; change_prolog (stdglue) provides #<tool_in_spindle> and #<selected_tool>.
+; change_prolog (stdglue) provides #<selected_tool>. Its #<tool_in_spindle>
+; is always -1 on LinuxCNC 2.9, so the loaded tool is read from #5400.
 ; Returning [1] tells change_epilog the change succeeded.
 
 o<change> sub
 
-  o100 if [#<selected_tool> EQ #<tool_in_spindle>]
+  o100 if [#<selected_tool> EQ #5400]
     (DEBUG, M6: T%d[#<selected_tool>] is already loaded)
     o<change> return [1]
   o100 endif

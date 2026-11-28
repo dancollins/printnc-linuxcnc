@@ -1,0 +1,13 @@
+; probe_calibrate given the wrong pin size (8 for a 6 mm pin): refuses to
+; apply a correction of more than 0.5 mm.
+#<_sim_dia> = 2
+#<_sim_ball> = 1.9
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 3
+#<_sim_cx> = 20
+#<_sim_cy> = 15
+#<_sim_d> = 6
+#<_sim_top> = 10
+G0 X21 Y16.5 Z13
+o<probe_calibrate> call [8]
+M2

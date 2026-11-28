@@ -7,7 +7,8 @@
 ; a cutter into the stock, and unless the probe is clear, since a probing
 ; move started while touching is an error that would skip the caller's mode
 ; restore. Runs before the caller's M70, so stopping here leaves the modes
-; as they were.
+; as they were. Then sets #<_probe_dia>, the stylus diameter the routines
+; correct for.
 
 o<probe_guard> sub
 
@@ -19,6 +20,10 @@ o<probe_guard> sub
   o110 if [#5399 EQ 1]
     (abort, probe: probe is already touching, move it clear first)
   o110 endif
+
+  ; Stylus diameter for the X/Y routines' radius correction: T99's D in the
+  ; tool table (probe_calibrate measures it).
+  #<_probe_dia> = #5410
 
 o<probe_guard> endsub
 M2

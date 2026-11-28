@@ -39,7 +39,7 @@ o<probe_calibrate> sub
   o120 endif
 
   #<measured> = [[#<_probe_size_x> + #<_probe_size_y>] / 2]
-  #<old> = #5410
+  #<old> = #<_probe_dia>
   #<new> = [#<old> + #<measured> - #<pin>]
 
   ; A big correction means the wrong pin size or a bad measurement, not a

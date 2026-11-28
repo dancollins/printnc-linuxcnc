@@ -1,0 +1,9 @@
+; probe_x with nothing there: steps out 5 (+X) at MOVE_FEED, down 3, probes
+; back towards -X for MAX_SEEK at FAST_FEED, misses, goes back up and to the
+; start, then restores the caller's modes and stops.
+#<_sim_dia> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+G0 X0 Y0 Z10
+F100
+o<probe_x> call [5] [3]
+M2

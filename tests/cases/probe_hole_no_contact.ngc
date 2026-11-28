@@ -1,0 +1,7 @@
+; probe_hole's seek argument limits the probing move: 15 mm towards +X, then
+; it stops with no contact.
+#<_sim_dia> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+G0 X0 Y0 Z-5
+o<probe_hole> call [15] [1]
+M2

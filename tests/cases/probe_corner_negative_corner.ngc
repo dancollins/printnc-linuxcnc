@@ -1,0 +1,4 @@
+; probe_corner rejects a negative corner number
+G21 G90
+o<probe_corner> call [-1]
+M2

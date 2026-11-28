@@ -1,0 +1,16 @@
+; probe_corner 3 on a block X0..50 Y0..30, top Z10, starting a couple
+; of mm off the corner and in G91: finds the corner (50, 0, 10), sets
+; G54 there and puts G91 back.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 1
+#<_sim_x0> = 0
+#<_sim_x1> = 50
+#<_sim_y0> = 0
+#<_sim_y1> = 30
+#<_sim_top> = 10
+G0 X51 Y1.5 Z13
+G91 F100
+o<probe_corner> call [3]
+M2

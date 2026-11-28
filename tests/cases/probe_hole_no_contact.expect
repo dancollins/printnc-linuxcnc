@@ -1,0 +1,6 @@
+FAKE guard
+MATCH STRAIGHT_PROBE\(15\.0000, 0\.0000, -5\.0000,
+MATCH failed probing towards X\+
+MATCH no contact within
+MAXPROBE 15
+MAXFEED 150

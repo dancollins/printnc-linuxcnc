@@ -7,7 +7,7 @@
 ;   seek  as probe_axis
 ;
 ; Returns the centre in #<_value> and the hole's size along the axis
-; (corrected for the stylus diameter, #5410) in #<_probe_span>, and
+; (corrected for the stylus diameter, #<_probe_dia>) in #<_probe_span>, and
 ; #<_probe_err> as probe_axis. Ends over the centre.
 
 o<probe_bore> sub
@@ -28,7 +28,7 @@ o<probe_bore> sub
   o110 endif
   #<minus> = #<_value>
 
-  #<_probe_span> = [#<plus> - #<minus> + #5410]
+  #<_probe_span> = [#<plus> - #<minus> + #<_probe_dia>]
   #<centre> = [[#<plus> + #<minus>] / 2]
   o120 if [#1 EQ 0]
     G0 X#<centre>

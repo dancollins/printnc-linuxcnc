@@ -3,11 +3,12 @@
 ;
 ;   o<probe_corner> call [corner] [depth] [report]
 ;
-;   corner  required: which corner, seen from the front (-Y towards you):
-;             1  front-left   (X-, Y-)
-;             2  front-right  (X+, Y-)
-;             3  back-right   (X+, Y+)
-;             4  back-left    (X-, Y+)
+;   corner  which corner, clockwise seen from above with the front (-Y)
+;           towards you (0 or left out = front-left):
+;             0  front-left   (X-, Y-)
+;             1  back-left    (X-, Y+)
+;             2  back-right   (X+, Y+)
+;             3  front-right  (X+, Y-)
 ;   depth   how far below the top to probe the faces (0 or left out = 3 mm)
 ;   report  0 or left out: set X0 Y0 Z0 of the active work offset at the
 ;           corner; 1: only report it
@@ -36,20 +37,20 @@ o<probe_corner> sub
   o100 endif
 
   ; Outward direction from the stock at this corner.
-  o110 if [#<corner> EQ 1]
+  o110 if [#<corner> EQ 0]
     #<sx> = -1
     #<sy> = -1
+  o110 elseif [#<corner> EQ 1]
+    #<sx> = -1
+    #<sy> = 1
   o110 elseif [#<corner> EQ 2]
     #<sx> = 1
-    #<sy> = -1
+    #<sy> = 1
   o110 elseif [#<corner> EQ 3]
     #<sx> = 1
-    #<sy> = 1
-  o110 elseif [#<corner> EQ 4]
-    #<sx> = -1
-    #<sy> = 1
+    #<sy> = -1
   o110 else
-    (abort, probe_corner: corner must be 1-4: 1 front-left, 2 front-right, 3 back-right, 4 back-left)
+    (abort, probe_corner: corner must be 0-3: 0 front-left, 1 back-left, 2 back-right, 3 front-right)
   o110 endif
 
   o<probe_guard> call

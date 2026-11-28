@@ -14,11 +14,19 @@
 #
 #   MATCH <regex>     must appear, after the previous MATCH (order matters)
 #   NOMATCH <regex>   must not appear anywhere
+#   COUNT <n> <regex> appears exactly n times
+#   MAXFEED <n>       no feed rate above n (mm/min)
+#   MAXPROBE <n>      no probing move (STRAIGHT_PROBE) longer than n (mm)
+#   FAKE guard        put tests/fake/guard first on the subroutine path
+#   FAKE probe        ... and tests/fake/probe (implies guard)
 #   # ...             comment
 #
-# rs274 never trips a probe and doesn't track the loaded tool, so tests cover
-# what happens up to the first probe contact and the checks that stop a
-# routine; anything after a contact needs the machine.
+# rs274 never trips a probe and doesn't track the loaded tool. Without FAKE,
+# tests cover what happens up to the first probe contact and the checks that
+# stop a routine. "FAKE guard" replaces probe_guard so the probing routines
+# run without T99 loaded (and then miss: every real probing move ends with no
+# contact). "FAKE probe" also replaces probe_axis with one that touches a
+# virtual part the test sets up, so whole macros run; see tests/fake/.
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -69,16 +77,43 @@ check "subroutine file names" subroutine_names
 
 # ---------------------------------------------------------------- interpreter tests
 
-# The ini with only the paths changed. Fail loudly if a path setting moved.
-sed -e "s|^SUBROUTINE_PATH = .*|SUBROUTINE_PATH = $CFG/subroutines|" \
-    -e "s|^PARAMETER_FILE = .*|PARAMETER_FILE = $WORK/linuxcnc.var|" \
-    "$CFG/remora-flexi.ini" > "$WORK/sim.ini"
-grep -q "^SUBROUTINE_PATH = $CFG/subroutines$" "$WORK/sim.ini" &&
-grep -q "^PARAMETER_FILE = $WORK/linuxcnc.var$" "$WORK/sim.ini" ||
-  { red "FAIL  could not set SUBROUTINE_PATH / PARAMETER_FILE in the ini"; exit 1; }
+FAKE="$ROOT/tests/fake"
+
+# The ini with only the paths changed: subroutines from SUBPATH, a
+# colon-separated list searched in order. Fail loudly if a path setting
+# moved.
+make_ini() {  # make_ini SUBPATH
+  sed -e "s|^SUBROUTINE_PATH = .*|SUBROUTINE_PATH = $1|" \
+      -e "s|^PARAMETER_FILE = .*|PARAMETER_FILE = $WORK/linuxcnc.var|" \
+      "$CFG/remora-flexi.ini" > "$WORK/sim.ini"
+  grep -q "^SUBROUTINE_PATH = $1$" "$WORK/sim.ini" &&
+  grep -q "^PARAMETER_FILE = $WORK/linuxcnc.var$" "$WORK/sim.ini" ||
+    { red "FAIL  could not set SUBROUTINE_PATH / PARAMETER_FILE in the ini"; exit 1; }
+}
+
+# Feed rates above a limit, and probing moves longer than a limit, in rs274
+# output. Positions are the first three numbers of each STRAIGHT_* line.
+over_feed() {  # over_feed LIMIT FILE
+  awk -v max="$1" -F'[()]' '/SET_FEED_RATE\(/ { if ($2 + 0 > max + 1e-6) print "F" $2 " (output line " NR ")" }' "$2"
+}
+over_probe() {  # over_probe LIMIT FILE
+  awk -v max="$1" -F'[(),]' '
+    /STRAIGHT_(TRAVERSE|FEED|PROBE)\(/ {
+      x = $2 + 0; y = $3 + 0; z = $4 + 0
+      if (/STRAIGHT_PROBE/) {
+        d = sqrt((x - px)^2 + (y - py)^2 + (z - pz)^2)
+        if (d > max + 1e-6) printf "%.4f mm (output line %d)\n", d, NR
+      }
+      px = x; py = y; pz = z
+    }' "$2"
+}
 
 run_case() {  # run_case NAME
-  local name=$1 out="$WORK/$1.out" line kind re pos=0 n ok=1 msgs=()
+  local name=$1 out="$WORK/$1.out" line kind re pos=0 n ok=1 msgs=() bad
+  local exp="$CASES/$name.expect" sub="$CFG/subroutines"
+  grep -q '^FAKE probe' "$exp" && sub="$FAKE/probe:$FAKE/guard:$sub"
+  grep -q '^FAKE guard' "$exp" && ! grep -q '^FAKE probe' "$exp" && sub="$FAKE/guard:$sub"
+  make_ini "$sub"
   cp "$CFG/tool.tbl" "$CFG/linuxcnc.var" "$WORK/"
   (cd "$WORK" && rs274 -i sim.ini -t tool.tbl -v linuxcnc.var -g "$CASES/$name.ngc") > "$out" 2>&1
 
@@ -91,6 +126,14 @@ run_case() {  # run_case NAME
         if [ -n "$n" ]; then pos=$((pos + n)); else ok=0; msgs+=("missing (in order): $re"); fi ;;
       NOMATCH)
         if grep -q -E -- "$re" "$out"; then ok=0; msgs+=("unexpected: $re ($(grep -m1 -E -- "$re" "$out" | sed 's/^ *//'))"); fi ;;
+      COUNT)
+        n=${re%% *}; re=${re#* }
+        [ "$(grep -c -E -- "$re" "$out")" = "$n" ] || { ok=0; msgs+=("expected $n of: $re, got $(grep -c -E -- "$re" "$out")"); } ;;
+      MAXFEED)
+        bad=$(over_feed "$re" "$out"); [ -z "$bad" ] || { ok=0; msgs+=("feed above $re: $bad"); } ;;
+      MAXPROBE)
+        bad=$(over_probe "$re" "$out"); [ -z "$bad" ] || { ok=0; msgs+=("probe move over $re mm: $bad"); } ;;
+      FAKE) ;;
       *) ok=0; msgs+=("bad expect line: $line") ;;
     esac
   done < "$CASES/$name.expect"

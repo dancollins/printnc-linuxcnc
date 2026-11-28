@@ -10,7 +10,7 @@
 ;   step_down  how far to drop below the start Z before probing
 ;
 ; Returns the face position (current work coordinates, corrected for the
-; stylus radius, #5410 / 2) in #<_value>, and #<_probe_err> as probe_axis.
+; stylus radius, #<_probe_dia> / 2) in #<_value>, and #<_probe_err> as probe_axis.
 ; On success, and after a miss, it ends back at the start X, Y and Z; when
 ; the probe is left touching it doesn't move.
 ;
@@ -55,5 +55,5 @@ o<probe_edge> sub
     o<probe_edge> return [0]
   o130 endif
 
-o<probe_edge> endsub [#<contact> + #<dir> * #5410 / 2]
+o<probe_edge> endsub [#<contact> + #<dir> * #<_probe_dia> / 2]
 M2

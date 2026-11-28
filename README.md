@@ -67,7 +67,7 @@ the `[PROBE]` section of `remora-flexi.ini`.
 | `o<probe_z> call [retract] [report]` | Probe down onto the stock and set Z0 at the surface. Start a few mm above it. Ends `retract` above the surface (default 5 mm). |
 | `o<probe_x> call [step_out] [step_down] [report]` | Find one face perpendicular to X and set X0 there. Start above the stock, inside the face. It steps out by `step_out` (required, signed: `+5` for a face on the +X side of the stock, `-5` for the -X side), down by `step_down`, probes back in, and returns to the start. |
 | `o<probe_y> call [step_out] [step_down] [report]` | The same for Y. |
-| `o<probe_corner> call [corner] [depth] [report]` | Set X0 Y0 Z0 at an outside corner. `corner` (required), seen from the front (-Y towards you): 1 front-left, 2 front-right, 3 back-right, 4 back-left. Jog the probe over the corner to within a couple of mm, a few mm above the top. It probes the top 5 mm in, then each face 5 mm along from the corner, `depth` below the top (default 3 mm), and returns to the start. |
+| `o<probe_corner> call [corner] [depth] [report]` | Set X0 Y0 Z0 at an outside corner. `corner`, clockwise seen from above with the front (-Y) towards you: 0 front-left (default), 1 back-left, 2 back-right, 3 front-right. Jog the probe over the corner to within a couple of mm, a few mm above the top. It probes the top 5 mm in, then each face 5 mm along from the corner, `depth` below the top (default 3 mm), and returns to the start. |
 | `o<probe_boss> call [size_x] [size_y] [depth] [report]` | Set X0 Y0 at the centre of a round or rectangular boss. `size_x` (required) is its rough size, `size_y` defaults to `size_x`. Start above it, roughly centred. Probes the top, both X faces, both Y faces, then X again now Y is centred. Reports the measured sizes. |
 | `o<probe_hole> call [seek] [report]` | Set X0 Y0 at the centre of a hole. Start inside it at the depth to probe, roughly centred. `seek` is how far to search each way (default `MAX_SEEK`), so a bit over half the diameter. Reports the measured sizes. |
 | `o<probe_calibrate> call [pin_dia] [depth]` | Measure the stylus's effective diameter on a pin of known size (required: a gauge pin, or a shoulder bolt's measured shoulder) and store it as T99's diameter in the tool table. Start above the pin, roughly centred. See below. |
@@ -100,13 +100,25 @@ docker run --rm -v "$PWD":/work printnc-sim
 ```
 
 Each test is a G-code file in `tests/cases/` with a matching `.expect` file:
-the interpreter output lines that must appear (`MATCH`, in order) or must not
-(`NOMATCH`). There are also checks on the parameter file's format and the
-subroutine file names.
+the interpreter output lines that must appear (`MATCH`, in order), must not
+(`NOMATCH`), or must appear a set number of times (`COUNT`), plus limits on
+every feed rate (`MAXFEED`) and probing move length (`MAXPROBE`). The full
+format is at the top of `tests/run.sh`. There are also checks on the
+parameter file's format and the subroutine file names.
 
 The interpreter never trips a probe and doesn't track the loaded tool, so
-the tests cover the guards and the moves up to the first probe contact.
-Anything after a contact (measured lengths, Z0) is checked on the machine.
+two stand-ins in `tests/fake/` can be put ahead of the real subroutines:
+
+- `FAKE guard` replaces `probe_guard`, so the probing routines run without
+  T99 loaded. The real probing moves then always miss, which tests search
+  distances, feeds, and that modes are restored after a miss.
+- `FAKE probe` also replaces `probe_axis` with one that touches a virtual
+  part the test sets up (a block, a hole or a pin, and a stylus whose real
+  size can differ from the tool table's). The rest of each macro runs for
+  real: moves, edge and centre maths, offsets, calibration.
+
+Tool touch-off lengths, and the real `probe_axis` after a contact, are
+checked on the machine.
 
 To run the tests before every commit, add a git hook:
 

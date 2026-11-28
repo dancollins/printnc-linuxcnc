@@ -1,0 +1,14 @@
+; probe_y on the +Y face of a block (Y0..30), report only: steps out to
+; +Y, probes back towards -Y, reports Y30 and leaves G54 alone.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 1
+#<_sim_x0> = 0
+#<_sim_x1> = 50
+#<_sim_y0> = 0
+#<_sim_y1> = 30
+#<_sim_top> = 10
+G0 X20 Y28 Z12
+o<probe_y> call [5] [3] [1]
+M2

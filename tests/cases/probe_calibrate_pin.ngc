@@ -1,0 +1,13 @@
+; probe_calibrate on a 6 mm pin with a stylus that really behaves as 1.9 mm
+; while the tool table says 2: corrects T99's diameter to 1.9.
+#<_sim_dia> = 2
+#<_sim_ball> = 1.9
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 3
+#<_sim_cx> = 20
+#<_sim_cy> = 15
+#<_sim_d> = 6
+#<_sim_top> = 10
+G0 X21 Y16.5 Z13
+o<probe_calibrate> call [6]
+M2

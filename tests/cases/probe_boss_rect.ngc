@@ -1,0 +1,14 @@
+; probe_boss on a 40 x 20 block centred at (20, 15), started off centre:
+; finds the centre and size and sets X0 Y0 there (Z unchanged).
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 1
+#<_sim_x0> = 0
+#<_sim_x1> = 40
+#<_sim_y0> = 5
+#<_sim_y1> = 25
+#<_sim_top> = 10
+G0 X22 Y13 Z13
+o<probe_boss> call [40] [20]
+M2

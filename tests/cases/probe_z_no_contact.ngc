@@ -1,0 +1,8 @@
+; probe_z in the air: the real probing move searches MAX_SEEK (10 mm) down at
+; FAST_FEED, misses, and the caller's G91 and feed come back before it stops.
+#<_sim_dia> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+G0 X10 Y20 Z30
+G91 F100
+o<probe_z> call
+M2

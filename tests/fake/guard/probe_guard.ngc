@@ -1,0 +1,19 @@
+; FAKE probe_guard for the interpreter tests (tests/run.sh, "FAKE guard").
+;
+; rs274 doesn't track the loaded tool, so #5400 is never 99 and the real
+; probe_guard (flexi-hal/subroutines) would stop every probing test. This
+; one skips that check and takes the stylus diameter from #<_sim_dia>, which
+; the test sets, instead of T99's tool table entry. The real guard's
+; refusal is tested by the *_needs_probe cases.
+
+o<probe_guard> sub
+
+  M66 P0 L0
+  o110 if [#5399 EQ 1]
+    (abort, probe: probe is already touching, move it clear first)
+  o110 endif
+
+  #<_probe_dia> = #<_sim_dia>
+
+o<probe_guard> endsub
+M2

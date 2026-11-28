@@ -1,0 +1,13 @@
+; probe_boss on a 6 mm pin at (20, 15), started 1.5 mm off in Y: the first
+; X pass is a chord, the second (with Y centred) the true diameter.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 3
+#<_sim_cx> = 20
+#<_sim_cy> = 15
+#<_sim_d> = 6
+#<_sim_top> = 10
+G0 X21 Y16.5 Z13
+o<probe_boss> call [6] [0] [0] [1]
+M2

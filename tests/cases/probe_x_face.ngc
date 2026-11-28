@@ -1,0 +1,14 @@
+; probe_x on the -X face of a block (X7..50): starting inside it, steps
+; out to -X, probes back towards +X, and sets X0 at the face.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 1
+#<_sim_x0> = 7
+#<_sim_x1> = 50
+#<_sim_y0> = 0
+#<_sim_y1> = 30
+#<_sim_top> = 10
+G0 X10 Y10 Z12
+o<probe_x> call [-5] [3]
+M2

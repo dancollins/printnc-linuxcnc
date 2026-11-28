@@ -1,0 +1,8 @@
+FAKE probe
+MATCH SET_G5X_OFFSET\(1, 50\.0000, 30\.0000, 10\.0000,
+MATCH probe_corner: X0 Y0 Z0 set at the corner, was X50\.000000 Y30\.000000 Z10\.000000
+MATCH SET_FEED_RATE\(100\.0000\)
+MATCH distance mode changed to incremental
+NOMATCH abort
+MAXPROBE 10
+MAXFEED 1000

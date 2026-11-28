@@ -1,0 +1,139 @@
+; FAKE probe_axis for the interpreter tests (tests/run.sh, "FAKE probe").
+;
+; rs274 never trips a probe, so this stands in for the real probe_axis
+; (flexi-hal/subroutines) and works out where the stylus would touch a
+; virtual part set up by the test. Everything that calls probe_axis (the
+; routines' moves, edge maths, centring, offsets, mode restore) then runs
+; for real. The real probe_axis is tested without this, by the no-contact
+; cases.
+;
+; Same arguments, results and moves as the real one: a probing move to the
+; contact (or to the end of seek on a miss), back off, measuring move, back
+; off. The stylus is a ball of diameter #<_sim_ball> (the real effective
+; diameter, which can differ from #<_sim_dia>, what the routines think it
+; is). Z contacts are the ball's bottom, X/Y contacts its centre.
+;
+; The part, all in current work coordinates (#<_sim_part>):
+;   1  block   #<_sim_x0>..#<_sim_x1>, #<_sim_y0>..#<_sim_y1>, top #<_sim_top>
+;   2  hole    centre #<_sim_cx>, #<_sim_cy>, diameter #<_sim_d> (through)
+;   3  pin     centre #<_sim_cx>, #<_sim_cy>, diameter #<_sim_d>, top #<_sim_top>
+
+o<probe_axis> sub
+
+  #<axis> = #1
+  #<dir>  = #2
+  #<seek> = #3
+  o100 if [#<seek> LE 0]
+    #<seek> = #<_ini[PROBE]MAX_SEEK>
+  o100 endif
+  #<backoff> = #<_ini[PROBE]BACKOFF>
+  #<r> = [#<_sim_ball> / 2]
+
+  #<_probe_err> = 0
+  #<_probe_err_axis> = #<axis>
+  #<_probe_err_dir> = #<dir>
+
+  o110 if [#<axis> EQ 0]
+    #<start> = #<_x>
+    #<u> = #<_y>          ; position across the probing direction
+  o110 elseif [#<axis> EQ 1]
+    #<start> = #<_y>
+    #<u> = #<_x>
+  o110 else
+    #<start> = #<_z>
+  o110 endif
+
+  ; ---- where would it touch? #<hit> = 1 and #<c> = contact
+  #<hit> = 0
+  #<c> = 0
+  o200 if [#<_sim_part> EQ 1]
+    o210 if [#<axis> EQ 2]
+      o211 if [[#<_x> GE #<_sim_x0>] AND [#<_x> LE #<_sim_x1>] AND [#<_y> GE #<_sim_y0>] AND [#<_y> LE #<_sim_y1>]]
+        #<hit> = 1
+        #<c> = #<_sim_top>
+      o211 endif
+    o210 elseif [#<_z> LT #<_sim_top>]
+      o212 if [#<axis> EQ 0]
+        #<lo> = #<_sim_x0>
+        #<hi> = #<_sim_x1>
+        #<ulo> = #<_sim_y0>
+        #<uhi> = #<_sim_y1>
+      o212 else
+        #<lo> = #<_sim_y0>
+        #<hi> = #<_sim_y1>
+        #<ulo> = #<_sim_x0>
+        #<uhi> = #<_sim_x1>
+      o212 endif
+      o213 if [[#<u> GE #<ulo>] AND [#<u> LE #<uhi>]]
+        #<hit> = 1
+        o214 if [#<dir> LT 0]
+          #<c> = [#<hi> + #<r>]
+        o214 else
+          #<c> = [#<lo> - #<r>]
+        o214 endif
+      o213 endif
+    o210 endif
+
+  o200 elseif [#<_sim_part> EQ 2]
+    o220 if [#<axis> NE 2]
+      o221 if [#<axis> EQ 0]
+        #<cc> = #<_sim_cx>
+        #<cu> = #<_sim_cy>
+      o221 else
+        #<cc> = #<_sim_cy>
+        #<cu> = #<_sim_cx>
+      o221 endif
+      ; ball centre stays R - r from the hole's axis
+      #<k> = [[#<_sim_d> / 2 - #<r>] ** 2 - [#<u> - #<cu>] ** 2]
+      o222 if [#<k> GT 0]
+        #<hit> = 1
+        #<c> = [#<cc> + #<dir> * SQRT[#<k>]]
+      o222 endif
+    o220 endif
+
+  o200 elseif [#<_sim_part> EQ 3]
+    o230 if [#<axis> EQ 2]
+      o231 if [[[#<_x> - #<_sim_cx>] ** 2 + [#<_y> - #<_sim_cy>] ** 2] LE [[#<_sim_d> / 2] ** 2]]
+        #<hit> = 1
+        #<c> = #<_sim_top>
+      o231 endif
+    o230 elseif [#<_z> LT #<_sim_top>]
+      o232 if [#<axis> EQ 0]
+        #<cc> = #<_sim_cx>
+        #<cu> = #<_sim_cy>
+      o232 else
+        #<cc> = #<_sim_cy>
+        #<cu> = #<_sim_cx>
+      o232 endif
+      ; ball centre stops R + r from the pin's axis, on the side it came from
+      #<k> = [[#<_sim_d> / 2 + #<r>] ** 2 - [#<u> - #<cu>] ** 2]
+      o233 if [#<k> GT 0]
+        #<hit> = 1
+        #<c> = [#<cc> - #<dir> * SQRT[#<k>]]
+      o233 endif
+    o230 endif
+  o200 endif
+
+  ; Only a contact ahead of the probe and within seek counts.
+  o300 if [#<hit> EQ 1]
+    #<dist> = [[#<c> - #<start>] * #<dir>]
+    o310 if [[#<dist> LT 0] OR [#<dist> GT #<seek>]]
+      #<hit> = 0
+    o310 endif
+  o300 endif
+
+  ; ---- the moves
+  o400 if [#<hit> EQ 0]
+    #<c> = [#<start> + #<dir> * #<seek>]
+  o400 endif
+  o<fake_probe_move> call [#<axis>] [#<c>] [#<_ini[PROBE]FAST_FEED>]
+  o410 if [#<hit> EQ 0]
+    #<_probe_err> = 1
+    o<probe_axis> return [0]
+  o410 endif
+  o<fake_probe_move> call [#<axis>] [#<c> - #<dir> * #<backoff>] [-1]
+  o<fake_probe_move> call [#<axis>] [#<c>] [#<_ini[PROBE]SLOW_FEED>]
+  o<fake_probe_move> call [#<axis>] [#<c> - #<dir> * #<backoff>] [-1]
+
+o<probe_axis> endsub [#<c>]
+M2

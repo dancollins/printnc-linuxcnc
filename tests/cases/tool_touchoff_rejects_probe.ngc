@@ -1,0 +1,5 @@
+; the probe is the reference; it isn't touched off as a tool
+G21 G90
+#3000 = -50
+o<tool_touchoff> call [99]
+M2

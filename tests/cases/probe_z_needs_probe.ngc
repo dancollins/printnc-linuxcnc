@@ -1,0 +1,4 @@
+; probe_z refuses to run unless the probe (T99) is loaded
+G21 G90
+o<probe_z> call
+M2

@@ -59,3 +59,32 @@ and every routine leaves G90/G91 and the feed as it found them.
 | `o<probe_z> call` | Probe down onto the stock and set Z0 of the active work offset at the contact point. Start a few mm above the surface. Optional arguments: `[max_travel] [fast_feed] [slow_feed] [retract]` (defaults 10 mm, 150 and 25 mm/min, 5 mm). |
 | `o<probe_ts_ref> call` | With the probe loaded: touch it on the toolsetter and store the reference. `M6 T99` does this automatically; run it by hand to re-measure. |
 | `o<tool_touchoff> call` | Measure the loaded tool on the toolsetter and apply its length. `M6` does this automatically; run it by hand to re-measure. |
+
+## Tests
+
+`tests/run.sh` runs the config's G-code through LinuxCNC's standalone
+interpreter (`rs274`), the same version as the Pi, using the real ini,
+subroutines, tool table and parameter file. GitHub Actions runs it on every
+push (`.github/workflows/sim.yml`). To run it locally with Docker, from the
+repo root:
+
+```sh
+docker build -t printnc-sim tests
+docker run --rm -v "$PWD":/work printnc-sim
+```
+
+Each test is a G-code file in `tests/cases/` with a matching `.expect` file:
+the interpreter output lines that must appear (`MATCH`, in order) or must not
+(`NOMATCH`). There are also checks on the parameter file's format and the
+subroutine file names.
+
+The interpreter never trips a probe and doesn't track the loaded tool, so
+the tests cover the guards and the moves up to the first probe contact.
+Anything after a contact (measured lengths, Z0) is checked on the machine.
+
+To run the tests before every commit, add a git hook:
+
+```sh
+printf '#!/bin/sh\ndocker run --rm -v "$PWD":/work printnc-sim\n' > .git/hooks/pre-commit
+chmod +x .git/hooks/pre-commit
+```

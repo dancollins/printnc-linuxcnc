@@ -1,0 +1,21 @@
+name: Config tests (LinuxCNC interpreter)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build interpreter container
+        run: docker build -t printnc-sim tests
+
+      - name: Run tests
+        run: docker run --rm -v "$PWD":/work printnc-sim

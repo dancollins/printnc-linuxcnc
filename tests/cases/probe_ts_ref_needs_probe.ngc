@@ -1,0 +1,4 @@
+; probe_ts_ref refuses to run by hand unless the probe (T99) is loaded
+G21 G90
+o<probe_ts_ref> call
+M2

@@ -1,0 +1,7 @@
+; M6 T99: change at the change position, then measure the probe on the
+; toolsetter (probe_ts_ref) rather than touching it off as a tool
+G21 G90
+G10 L2 P1 X0 Y0 Z0
+#3000 = -50
+M6 T99
+M2

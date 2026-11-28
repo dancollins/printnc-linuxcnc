@@ -1,0 +1,4 @@
+; M6 for the tool that's already loaded does nothing
+G21 G90
+M6 T0
+M2

@@ -1,0 +1,7 @@
+; M6 waits for spin-down when the spindle was running
+G21 G90
+G10 L2 P1 X0 Y0 Z0
+#3000 = -50
+M3 S12000
+M6 T1
+M2

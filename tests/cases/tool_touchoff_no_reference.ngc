@@ -1,0 +1,5 @@
+; tool_touchoff refuses to measure without a probe reference
+G21 G90
+#3000 = 0
+o<tool_touchoff> call [5]
+M2

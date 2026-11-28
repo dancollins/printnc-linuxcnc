@@ -5,9 +5,7 @@
 
 	loadrt flexi PRU_base_freq=120000
 	loadrt estop_latch names=estop_latch
-	loadrt and2 names=run_and,step_and,estop_ok_and
-	loadrt toggle names=hold_button_toggle
-	loadrt toggle2nist names=hold_toggle
+	loadrt and2 names=estop_ok_and
 
 
 # add the remora and motion functions to threads
@@ -18,14 +16,6 @@
 	addf flexi.update-freq servo-thread
 	addf flexi.write servo-thread
 	addf estop_latch servo-thread
-	addf run_and servo-thread
-	addf step_and servo-thread
-	addf hold_toggle servo-thread
-	addf hold_button_toggle servo-thread
-
-
-#toggle2nist states & mux selectors
-	net program-is-paused hold_toggle.is-on <= halui.program.is-paused
 
 # Spindle: Huanyang VFD over RS485 (hy_vfd). ttyAMA3 on a Pi 4 (ttyAMA2 on a Pi 5).
 # hy_vfd reports RPM; spindle.0.speed-in is in rev/s, so scale it by 1/60.
@@ -48,6 +38,7 @@
 	net user-request-enable iocontrol.0.user-request-enable => flexi.SPI-reset estop_latch.reset
 	#estop_latch returns 'ok' when fault-in is false, ok-in is true, and reset changes from false to true.
 	#fault-in triggers on toolsetter overtravel
+	#Halt is shared with motor alarms and is up in the estop loop.
 	net estop-fault_in flexi.input.HALT => estop_latch.fault-in
 	#ok-in needs both SPI comms and the contactor (DOOR input) to be live
 	addf estop_ok_and servo-thread
@@ -128,23 +119,6 @@
 # Flood and mist outputs
 	net flood flexi.output.COOLANT <= iocontrol.0.coolant-flood
 	net mist flexi.output.MIST <= iocontrol.0.coolant-mist
-
-# User buttons
-	#Halt is shared with motor alarms and is up in the estop loop.
-
-	#Hold logic
-	net hold_button flexi.input.FEED_HOLD => hold_button_toggle.in
-	net hold_toggle_latch hold_button_toggle.out => hold_toggle.in
-	net hold_on halui.program.pause <= hold_toggle.on
-	net hold_off halui.program.resume <= hold_toggle.off
-
-	#Cycle start logic. When not running, start the program. When in feed hold, single step through the program.
-	net run-step_button flexi.input.CYCLE_START => run_and.in0 step_and.in0
-	net program-is-idle halui.program.is-idle => run_and.in1 #if not running AND button pressed
-	net program-run run_and.out => halui.program.run #run program
-	net program-is-paused => step_and.in1 #if paused AND button pressed
-	net single-step step_and.out => halui.program.step #single step
-
 
 # Probe
 	# PROBE reads TRUE at rest and FALSE on contact, so motion gets the inverted pin

@@ -1,15 +1,13 @@
-
 # load the realtime components
 
 	loadrt [KINS]KINEMATICS
 	loadrt [EMCMOT]EMCMOT base_period_nsec=[EMCMOT]BASE_PERIOD servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS
 
 	loadrt flexi PRU_base_freq=120000
-	loadrt not names=stepen_not,stepen_z_not
 	loadrt estop_latch names=estop_latch
 	loadrt and2 names=run_and,step_and
 	loadrt toggle names=hold_button_toggle
-	loadrt toggle2nist names=hold_toggle,paused_toggle
+	loadrt toggle2nist names=hold_toggle
 
 
 # add the remora and motion functions to threads
@@ -19,8 +17,6 @@
 	addf motion-controller servo-thread
 	addf flexi.update-freq servo-thread
 	addf flexi.write servo-thread
-	addf stepen_not servo-thread
-	addf stepen_z_not servo-thread
 	addf estop_latch servo-thread
 	addf run_and servo-thread
 	addf step_and servo-thread
@@ -31,19 +27,8 @@
 #toggle2nist states & mux selectors
 	net program-is-paused hold_toggle.is-on <= halui.program.is-paused
 
-# vfdmod - uncomment the below if using vfdmod (default). QTdragon_hd requires spindle feedback in RPS rather than RPM, we will scale it here rather than have vfdmod return rps for flexibility with differnt UIs.
-#	loadusr -W vfdmod vfdmod.ini # Configured for Durapulse GS10. Use vfdmod_h100-v70.ini for H100 (H100-XXX-XX) or Stepper Online V70 (V70-XXX) VFDs.
-#	loadrt scale names=spindle_fb_scale
-#	addf spindle_fb_scale servo-thread
-#	setp spindle_fb_scale.gain 0.016666667 # 1/60 to convert rpm to rps
-#	net spindle-speed-cmd vfdmod.spindle.rpm-in <= spindle.0.speed-out
-#	net spindle-fb-scale-in vfdmod.spindle.rpm-out => spindle_fb_scale.in
-#	net spindle-speed-fb spindle_fb_scale.out => spindle.0.speed-in
-#	net spindle-at-speed vfdmod.spindle.at-speed => spindle.0.at-speed
-#	net spindle-forward vfdmod.control.run-forward => spindle.0.forward
-#	net spindle-reverse vfdmod.control.run-reverse => spindle.0.reverse
-
-# hy_vfd - uncomment the below if using hy_vfd. Use ttyAMA3 for Pi 4 and ttyAMA2 for Pi 5
+# Spindle: Huanyang VFD over RS485 (hy_vfd). ttyAMA3 on a Pi 4 (ttyAMA2 on a Pi 5).
+# hy_vfd reports RPM; spindle.0.speed-in is in rev/s, so scale it by 1/60.
 	loadusr -Wn vfd hy_vfd -n vfd -d /dev/ttyAMA3 -p none -r 19200 -s 1 -t 1
 	loadrt scale names=spindle_fb_scale
 	addf spindle_fb_scale servo-thread
@@ -57,21 +42,12 @@
 	net spindle-reverse vfd.spindle-reverse => spindle.0.reverse
 	net spindle-on vfd.spindle-on => spindle.0.on
 	net spindle-comm-ok <= vfd.hycomm-ok
-	
-# Analog spindle control - Uncomment if using PWM or analog. You will also need to comment out spindle_load.hal in postgui_call_list.hal.
-	#loadrt scale names=spindle_speed_scale
-	#addf spindle_speed_scale servo-thread
-	#setp spindle_speed_scale.gain 0.004167 # volts per RPM, calculated over full scale. [max output voltage]/[Max spindle speed] * 10 Example: 0-10V, 24000 rpm: (10/24000) * 10 = 0.004167
-	#net spindle-scale-in spindle.0.speed-out-abs => spindle_speed_scale.in
-	#net spindle-speed-scaled spindle_speed_scale.out => flexi.SP.SPINDLE_PWM
-	#net spindle-enable spindle.0.on => flexi.output.SPINDLE_EN
 
 # estop loopback, SPI comms enable and feedback
 	net user-enable-out iocontrol.0.user-enable-out => flexi.SPI-enable
 	net user-request-enable iocontrol.0.user-request-enable => flexi.SPI-reset estop_latch.reset
-	#estop_latch returns 'ok' when fault-in is false, ok-in is true, and reset changes from false to true. 
+	#estop_latch returns 'ok' when fault-in is false, ok-in is true, and reset changes from false to true.
 	net estop-fault_in flexi.input.HALT => estop_latch.fault-in
-#	net remora-status flexi.SPI-status => estop_latch.ok-in
 	net estop-status estop_latch.ok-out => iocontrol.0.emc-enable-in
 
 
@@ -83,7 +59,7 @@
 	setp flexi.joint.0.ff1gain [JOINT_0]FF1_GAIN
 	setp flexi.joint.0.deadband [JOINT_0]DEADBAND
 
-	net xpos-cmd joint.0.motor-pos-cmd => flexi.joint.0.pos-cmd  
+	net xpos-cmd joint.0.motor-pos-cmd => flexi.joint.0.pos-cmd
 	net j0pos-fb flexi.joint.0.pos-fb => joint.0.motor-pos-fb
 	net j0enable joint.0.amp-enable-out => flexi.joint.0.enable
 
@@ -99,7 +75,7 @@
 	setp flexi.joint.1.deadband [JOINT_1]DEADBAND
 
 	net j1pos-cmd joint.1.motor-pos-cmd => flexi.joint.1.pos-cmd
-	net j1pos-fb flexi.joint.1.pos-fb => joint.1.motor-pos-fb 
+	net j1pos-fb flexi.joint.1.pos-fb => joint.1.motor-pos-fb
 	net j1enable joint.1.amp-enable-out => flexi.joint.1.enable
 
 	net y-home joint.1.home-sw-in <= flexi.input.Y_LIMIT
@@ -135,30 +111,8 @@
 	net A-home joint.3.home-sw-in <= flexi.input.A_LIMIT
 
 
-# Joint 4 setup
-
-#	setp flexi.joint.4.scale [JOINT_4]SCALE
-#	setp flexi.joint.4.maxaccel [JOINT_4]STEPGEN_MAXACCEL
-#   setp flexi.joint.4.pgain [JOINT_4]P_GAIN
-#	setp flexi.joint.4.ff1gain [JOINT_4]FF1_GAIN
-#	setp flexi.joint.4.deadband [JOINT_4]DEADBAND
-
-#	net j4pos-cmd joint.4.motor-pos-cmd => flexi.joint.4.pos-cmd
-#	net j4pos-fb flexi.joint.4.pos-fb => joint.4.motor-pos-fb
-#	net j4enable joint.4.amp-enable-out => flexi.joint.4.enable
-
-#	net b-home joint.4.home-sw-in <= flexi.input.B_LIMIT.not
-
-
 # Motor enables
 
-	#inverted 
-	#net j0enable => stepen_not.in
-	#net stepen_inv stepen_not.out <= flexi.output.STEP_EN
-	#net j2enable => stepen_z_not.in
-	#net stepen_z_inv stepen_z_not.out <= flexi.output.STEP_EN_Z
-
-	#non-inverted
 	net j0enable => flexi.output.STEP_EN
 	net j2enable => flexi.output.STEP_EN_Z
 
@@ -186,18 +140,11 @@
 # Probe
 	net probe_input motion.probe-input <= flexi.input.PROBE
 
-# Manual toolchange
+# Tool change: no tool changer, so tool-prepare is looped straight back.
+# For an Axis prompt on M6, uncomment the hal_manualtoolchange lines.
 
-	#These are for axis, uncomment these and remove 'source qtdragon_hd.hal' from postgui_call_list.hal if using axis GUI.
 	#loadusr -W hal_manualtoolchange
 	#net tool-change iocontrol.0.tool-change => hal_manualtoolchange.change
 	#net tool-changed iocontrol.0.tool-changed <= hal_manualtoolchange.changed
 	#net tool-number iocontrol.0.tool-prep-number => hal_manualtoolchange.number
-	#net tool-prepare-loopback iocontrol.0.tool-prepare => iocontrol.0.tool-prepared
-	
-	#This is for qtdradon_hd, comment out of using axis.
 	net tool-prepare-loopback iocontrol.0.tool-prepare => iocontrol.0.tool-prepared
-
-
-
-	

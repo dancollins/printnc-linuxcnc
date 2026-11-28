@@ -1,20 +1,23 @@
 ; probe_ts_ref - touch the probe (T99) on the toolsetter and store the machine
 ; Z where it trips as the tool length reference.
 ;
-;   M6 T99
+; M6 T99 runs this automatically once the probe is in. To re-measure by hand
+; with the probe loaded:
 ;   o<probe_ts_ref> call
 ;
 ; The probe is the reference tool, so its length is set to 0, and every other
 ; tool's length is measured relative to it (see tool_touchoff). Work Z0 set
 ; with probe_z then stays correct for any tool with G43 active.
 ;
-; M6 T99 clears the reference, so this has to be run every time the probe
-; goes back in. The reference is kept in #3000, which is listed in
-; linuxcnc.var so LinuxCNC saves it on exit.
+; The reference is kept in #3000, which is listed in linuxcnc.var so
+; LinuxCNC saves it on exit.
+;
+; change.ngc calls it with [99]: it has just loaded T99, so the loaded-tool
+; check is skipped there.
 
 o<probe_ts_ref> sub
 
-  o100 if [#5400 NE 99]
+  o100 if [[#1 NE 99] AND [#5400 NE 99]]
     (abort, probe_ts_ref: load the probe first with M6 T99)
   o100 endif
 

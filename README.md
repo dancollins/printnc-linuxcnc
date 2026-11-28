@@ -15,11 +15,12 @@ in that repo for building and flashing.
 
 ## Tool changes
 
-Tool changes are manual. `M6 Tn` stops the spindle and coolant, goes up to
-machine Z max and over to the change position, and shows the "insert tool"
-prompt. After you swap the tool and confirm, it touches the new tool off on
-the toolsetter, applies its length (`G43`), and goes back to Z max over work
-X0 Y0. The program carries on from there; LinuxCNC waits for the spindle to
+Tool changes are manual. `M6 Tn` stops the spindle and coolant (waiting for
+spin-down only if the spindle was running), goes up to machine Z max and
+over to the change position, and shows the "insert tool" prompt. After you
+swap the tool and confirm, it touches the new tool off on the toolsetter,
+applies its length (`G43`), and goes back to Z max over work X0 Y0. For the
+probe (`M6 T99`) it measures the probe's reference instead. The program carries on from there; LinuxCNC waits for the spindle to
 reach speed after `M3` before the first cutting move.
 
 Positions and feeds are in the `[CHANGE_POSITION]` and `[TOOLSENSOR]`
@@ -32,11 +33,12 @@ lengths: its own length is 0, and every other tool is measured relative to
 it on the toolsetter. So work Z0 set with the probe stays right for every
 tool.
 
-The probe height is set fresh every time it goes in. A typical start:
+The probe height is set fresh every time it goes in: `M6 T99` touches the
+probe on the toolsetter and stores a new reference as part of the change. A
+typical start:
 
 ```
-M6 T99                ; load the probe (clears the old reference)
-o<probe_ts_ref> call  ; touch the probe on the toolsetter: new reference
+M6 T99                ; load the probe and measure its reference
 o<probe_z> call       ; over the stock: set work Z0
 M6 T1                 ; first tool: changed and touched off automatically
 ```
@@ -52,5 +54,5 @@ and every routine leaves G90/G91 and the feed as it found them.
 | Routine | Use |
 |---|---|
 | `o<probe_z> call` | Probe down onto the stock and set Z0 of the active work offset at the contact point. Start a few mm above the surface. Optional arguments: `[max_travel] [fast_feed] [slow_feed] [retract]` (defaults 10 mm, 150 and 25 mm/min, 5 mm). |
-| `o<probe_ts_ref> call` | With the probe loaded: touch it on the toolsetter and store the reference. Needed after every `M6 T99`. |
+| `o<probe_ts_ref> call` | With the probe loaded: touch it on the toolsetter and store the reference. `M6 T99` does this automatically; run it by hand to re-measure. |
 | `o<tool_touchoff> call` | Measure the loaded tool on the toolsetter and apply its length. `M6` does this automatically; run it by hand to re-measure. |

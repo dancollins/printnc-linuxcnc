@@ -2,15 +2,15 @@
 ;
 ;   M6 T5
 ;
-; 1. Spindle and coolant off, up to machine Z max, over to the change
-;    position ([CHANGE_POSITION] in the ini).
+; 1. Spindle and coolant off (waiting for spin-down only if the spindle was
+;    running), up to machine Z max, over to the change position
+;    ([CHANGE_POSITION] in the ini).
 ; 2. The built-in M6 shows the "insert tool" prompt; swap the tool and
 ;    confirm.
 ; 3. Measure the new tool on the toolsetter (tool_touchoff) and apply its
-;    length. T99 (the probe) is the reference tool and isn't measured here:
-;    loading it clears the reference, so probe_ts_ref has to be run again
-;    before any other tool can be touched off. T0 clears the tool length
-;    offset.
+;    length. For T99 (the probe, the reference tool) measure it with
+;    probe_ts_ref instead, which stores a new reference. T0 clears the tool
+;    length offset.
 ; 4. Back up to machine Z max and to work X0 Y0, leaving Z at max.
 ;
 ; change_prolog (stdglue) provides #<tool_in_spindle> and #<selected_tool>.
@@ -23,9 +23,13 @@ o<change> sub
     o<change> return [1]
   o100 endif
 
+  ; Only wait for spin-down if the spindle was actually running.
+  #<was_spinning> = #<_spindle_on>
   M5
   M9
-  G4 P#<_ini[CHANGE_POSITION]SPINDLE_STOP_DWELL>   ; let the spindle spin down
+  o105 if [#<was_spinning>]
+    G4 P#<_ini[CHANGE_POSITION]SPINDLE_STOP_DWELL>
+  o105 endif
 
   M70                  ; save modal state, restored (M72) before returning
   G21 G90
@@ -36,11 +40,11 @@ o<change> sub
   M6                   ; built-in change: manual tool change prompt
 
   o110 if [#<selected_tool> EQ 99]
-    ; The probe is the reference tool (length 0). Its height is set fresh
-    ; every time it goes in: clear the old reference so no tool can be
-    ; touched off until probe_ts_ref has been run again.
+    ; The probe is the reference tool (length 0) and its height is set fresh
+    ; every time it goes in. Clear the old reference first, so if measuring
+    ; fails no tool can be touched off against a stale one.
     #3000 = 0
-    (MSG, Probe loaded: run o<probe_ts_ref> call before touching off any tool)
+    o<probe_ts_ref> call [99]
   o110 elseif [#<selected_tool> GT 0]
     o<tool_touchoff> call [#<selected_tool>]
   o110 endif

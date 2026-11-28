@@ -1,0 +1,12 @@
+# E-stop - we use SPI /and/ contactor is live
+# Note the estop_latch.fault-in is connected in 
+# remora-flex.hal, and triggers on toolsetter overtravel
+loadrt and2 names=estop_ok_and
+addf estop_ok_and servo-thread
+
+net remora-status flexi.SPI-status => estop_ok_and.in0
+net contactor-on flexi.input.DOOR => estop_ok_and.in1
+net estop-ok-in estop_ok_and.out => estop_latch.ok-in
+
+# Turn on the lights with the contactor
+net contactor-on => flexi.output.AUX0

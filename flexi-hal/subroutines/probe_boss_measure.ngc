@@ -1,0 +1,59 @@
+; probe_boss_measure - measure a boss: its top, then both X faces, both Y
+; faces, and X again. Used by probe_boss and probe_calibrate; not meant to be
+; called on its own.
+;
+;   o<probe_boss_measure> call [size_x] [size_y] [depth]
+;
+; Start above the boss, roughly centred, a few mm above the top (no more
+; than [PROBE]MAX_SEEK). Faces are probed depth below the top, stepping out
+; size/2 + OUT from the centre. Ends above the centre at the start Z.
+;
+; Results (current work coordinates, before any zeroing) go in
+; #<_probe_x>, #<_probe_y> (centre), #<_probe_z> (top) and
+; #<_probe_size_x>, #<_probe_size_y>; #<_probe_err> as probe_axis. The
+; caller sets G21 G90 G94 and restores its modes.
+;
+; X is measured a second time once Y is centred: on a round boss the first
+; X pass is a chord unless the start was centred in Y.
+
+o<probe_boss_measure> sub
+
+  #<OUT> = 5           ; beyond the expected face; must clear the start's
+                       ; centring error plus the stylus radius
+
+  #<hx> = [#1 / 2 + #<OUT>]
+  #<hy> = [#2 / 2 + #<OUT>]
+  #<z0> = #<_z>
+
+  ; Top
+  o<probe_axis> call [2] [-1]
+  o100 if [#<_probe_err> NE 0]
+    o<probe_boss_measure> return
+  o100 endif
+  #<_probe_z> = #<_value>
+  G0 Z#<z0>
+  #<down> = [#<z0> - #<_probe_z> + #3]
+
+  ; X, then Y, then X again now that Y is centred. Each pair ends over the
+  ; centre it found.
+  o<probe_faces> call [0] [#<hx>] [#<down>]
+  o110 if [#<_probe_err> NE 0]
+    o<probe_boss_measure> return
+  o110 endif
+
+  o<probe_faces> call [1] [#<hy>] [#<down>]
+  o120 if [#<_probe_err> NE 0]
+    o<probe_boss_measure> return
+  o120 endif
+  #<_probe_y> = #<_value>
+  #<_probe_size_y> = #<_probe_span>
+
+  o<probe_faces> call [0] [#<hx>] [#<down>]
+  o130 if [#<_probe_err> NE 0]
+    o<probe_boss_measure> return
+  o130 endif
+  #<_probe_x> = #<_value>
+  #<_probe_size_x> = #<_probe_span>
+
+o<probe_boss_measure> endsub
+M2

@@ -1,0 +1,4 @@
+; probe_boss refuses to run unless the probe (T99) is loaded
+G21 G90
+o<probe_boss> call [40] [25]
+M2

@@ -1,0 +1,3 @@
+MATCH probe_boss: give the boss size
+NOMATCH STRAIGHT_PROBE
+NOMATCH STRAIGHT_(TRAVERSE|FEED)

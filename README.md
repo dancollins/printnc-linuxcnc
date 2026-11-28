@@ -54,11 +54,37 @@ MDI, so they work under any LinuxCNC UI. The probing routines refuse to run
 unless T99 is loaded, so they can't be started with a cutter in the spindle,
 and every routine leaves G90/G91 and the feed as it found them.
 
+Arguments are positional and optional unless marked required; a missing
+argument (or 0) means the default. The last argument is always `report`:
+left out, the routine sets the active work offset; `1` only reports what it
+measured (in the Axis message area, and in `#<_probe_x>`, `#<_probe_y>`,
+`#<_probe_z>`, `#<_probe_size_x>`, `#<_probe_size_y>`). Every probing move
+searches up to `[PROBE]MAX_SEEK` (10 mm), so start that close. Feeds are in
+the `[PROBE]` section of `remora-flexi.ini`.
+
 | Routine | Use |
 |---|---|
-| `o<probe_z> call` | Probe down onto the stock and set Z0 of the active work offset at the contact point. Start a few mm above the surface. Optional arguments: `[max_travel] [fast_feed] [slow_feed] [retract]` (defaults 10 mm, 150 and 25 mm/min, 5 mm). |
+| `o<probe_z> call [retract] [report]` | Probe down onto the stock and set Z0 at the surface. Start a few mm above it. Ends `retract` above the surface (default 5 mm). |
+| `o<probe_x> call [step_out] [step_down] [report]` | Find one face perpendicular to X and set X0 there. Start above the stock, inside the face. It steps out by `step_out` (required, signed: `+5` for a face on the +X side of the stock, `-5` for the -X side), down by `step_down`, probes back in, and returns to the start. |
+| `o<probe_y> call [step_out] [step_down] [report]` | The same for Y. |
+| `o<probe_corner> call [corner] [depth] [report]` | Set X0 Y0 Z0 at an outside corner. `corner` (required), seen from the front (-Y towards you): 1 front-left, 2 front-right, 3 back-right, 4 back-left. Jog the probe over the corner to within a couple of mm, a few mm above the top. It probes the top 5 mm in, then each face 5 mm along from the corner, `depth` below the top (default 3 mm), and returns to the start. |
+| `o<probe_boss> call [size_x] [size_y] [depth] [report]` | Set X0 Y0 at the centre of a round or rectangular boss. `size_x` (required) is its rough size, `size_y` defaults to `size_x`. Start above it, roughly centred. Probes the top, both X faces, both Y faces, then X again now Y is centred. Reports the measured sizes. |
+| `o<probe_hole> call [seek] [report]` | Set X0 Y0 at the centre of a hole. Start inside it at the depth to probe, roughly centred. `seek` is how far to search each way (default `MAX_SEEK`), so a bit over half the diameter. Reports the measured sizes. |
+| `o<probe_calibrate> call [pin_dia] [depth]` | Measure the stylus's effective diameter on a pin of known size (required: a gauge pin, or a shoulder bolt's measured shoulder) and store it as T99's diameter in the tool table. Start above the pin, roughly centred. See below. |
 | `o<probe_ts_ref> call` | With the probe loaded: touch it on the toolsetter and store the reference. `M6 T99` does this automatically; run it by hand to re-measure. |
 | `o<tool_touchoff> call` | Measure the loaded tool on the toolsetter and apply its length. `M6` does this automatically; run it by hand to re-measure. |
+
+The X/Y routines correct for the stylus using T99's diameter in the tool
+table. A 2 mm ball trips a little before its surface really touches, so
+calibrate it with `probe_calibrate` once the stylus is dialled in; run it a
+second time to check it now measures the pin's size. The diameter is saved
+in `tool.tbl` and `M6 T99` only re-measures the probe's length, so it holds
+until the stylus is re-dialled. Commit the Pi's `tool.tbl` after calibrating.
+
+The macros are built from smaller routines: `probe_axis` (one probing
+move), `probe_edge` (step out, down, probe a face, return), and helpers for
+pairs of faces. They don't change modes or offsets themselves and are not
+meant to be run from MDI.
 
 ## Tests
 

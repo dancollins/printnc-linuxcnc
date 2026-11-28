@@ -1,0 +1,4 @@
+; probe_calibrate refuses to run unless the probe (T99) is loaded
+G21 G90
+o<probe_calibrate> call [6.01]
+M2

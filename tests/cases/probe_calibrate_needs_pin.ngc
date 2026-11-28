@@ -1,0 +1,4 @@
+; probe_calibrate needs the pin diameter
+G21 G90
+o<probe_calibrate> call
+M2

@@ -1,0 +1,4 @@
+; probe_boss needs the approximate boss size
+G21 G90
+o<probe_boss> call
+M2

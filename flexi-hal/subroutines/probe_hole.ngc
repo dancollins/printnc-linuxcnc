@@ -1,0 +1,58 @@
+; probe_hole - find the centre of a hole and set X0 Y0 there.
+;
+;   o<probe_hole> call [seek] [report]
+;
+;   seek    how far to search from the centre in each direction
+;           (0 or left out = [PROBE]MAX_SEEK); a bit over half the diameter
+;   report  0 or left out: set X0 Y0 of the active work offset at the centre
+;           (Z isn't changed); 1: only report it
+;
+; Start with the probe (T99) loaded, inside the hole at the depth to probe
+; at, roughly centred. It probes +X and -X and moves to the X centre, then
+; +Y and -Y and moves to the Y centre, then X again with Y centred, and ends
+; over the centre. The centre and sizes (before any zeroing) are left in
+; #<_probe_x>, #<_probe_y>, #<_probe_size_x> and #<_probe_size_y>. Modal
+; state is restored on every way out.
+
+o<probe_hole> sub
+
+  #<seek> = #1
+
+  o<probe_guard> call
+
+  M70                  ; save modal state; every exit below restores it (M72)
+  G21 G90 G94
+
+  o<probe_bore> call [0] [#<seek>]
+  o100 if [#<_probe_err> NE 0]
+    M72
+    o<probe_abort> call
+  o100 endif
+
+  o<probe_bore> call [1] [#<seek>]
+  o110 if [#<_probe_err> NE 0]
+    M72
+    o<probe_abort> call
+  o110 endif
+  #<_probe_y> = #<_value>
+  #<_probe_size_y> = #<_probe_span>
+
+  o<probe_bore> call [0] [#<seek>]
+  o120 if [#<_probe_err> NE 0]
+    M72
+    o<probe_abort> call
+  o120 endif
+  #<_probe_x> = #<_value>
+  #<_probe_size_x> = #<_probe_span>
+
+  o130 if [#2 EQ 0]
+    G10 L20 P0 X[#<_x> - #<_probe_x>] Y[#<_y> - #<_probe_y>]
+    (DEBUG, probe_hole: X0 Y0 set at the centre, was X#<_probe_x> Y#<_probe_y>; size X#<_probe_size_x> Y#<_probe_size_y>)
+  o130 else
+    (DEBUG, probe_hole: centre X#<_probe_x> Y#<_probe_y>, size X#<_probe_size_x> Y#<_probe_size_y>)
+  o130 endif
+
+  M72
+
+o<probe_hole> endsub
+M2

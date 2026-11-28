@@ -1,0 +1,37 @@
+; probe_faces - probe the two outside faces of a boss along one axis and
+; move to the centre between them. Used by probe_boss_measure; not meant to
+; be called on its own.
+;
+;   o<probe_faces> call [axis] [half] [step_down]
+;   axis       0 = X, 1 = Y
+;   half       how far either side of the start to step out
+;   step_down  as probe_edge
+;
+; Returns the centre in #<_value> and the distance between the faces in
+; #<_probe_span>, and #<_probe_err> as probe_axis. Ends over the centre at
+; the start Z.
+
+o<probe_faces> sub
+
+  o<probe_edge> call [#1] [#2] [#3]
+  o100 if [#<_probe_err> NE 0]
+    o<probe_faces> return [0]
+  o100 endif
+  #<plus> = #<_value>
+
+  o<probe_edge> call [#1] [-#2] [#3]
+  o110 if [#<_probe_err> NE 0]
+    o<probe_faces> return [0]
+  o110 endif
+  #<minus> = #<_value>
+
+  #<_probe_span> = [#<plus> - #<minus>]
+  #<centre> = [[#<plus> + #<minus>] / 2]
+  o120 if [#1 EQ 0]
+    G0 X#<centre>
+  o120 else
+    G0 Y#<centre>
+  o120 endif
+
+o<probe_faces> endsub [#<centre>]
+M2

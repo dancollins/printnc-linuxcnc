@@ -122,7 +122,17 @@
 
 # Probe
 	# PROBE reads TRUE at rest and FALSE on contact, so motion gets the inverted pin
-	net probe_input motion.probe-input <= flexi.input.PROBE.not
+	net probe_raw flexi.input.PROBE.not => probe_debounce.in
+	# Debounced: the output only changes once the input has settled for
+	# delay servo cycles (1 ms each), so contact bounce as the stylus
+	# unseats can't trip "probe tripped during non-probe move". It runs right
+	# after flexi.read. The delay is the same on every touch, at the same
+	# feed, so the probe diameter calibration and the toolsetter reference
+	# take it out (10 ms at 25 mm/min is 4 um).
+	loadrt dbounce names=probe_debounce
+	addf probe_debounce servo-thread 2
+	setp probe_debounce.delay 10
+	net probe_input probe_debounce.out => motion.probe-input
 	# Also on digital-in-00, so G-code can read it with M66 P0 L0 (probe routines check it)
 	net probe_input => motion.digital-in-00
 

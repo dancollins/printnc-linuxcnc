@@ -28,7 +28,7 @@ o<probe_abort> sub
   o110 if [#<_probe_err> EQ 1]
     (abort, probe: no contact within [PROBE]MAX_SEEK)
   o110 elseif [#<_probe_err> EQ 2]
-    (abort, probe: probe still touching after backing off)
+    (abort, probe: probe did not release within [PROBE]RELEASE of lifting off)
   o110 elseif [#<_probe_err> EQ 3]
     (abort, probe: probe touching before a probing move)
   o110 else

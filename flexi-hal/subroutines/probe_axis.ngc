@@ -1,5 +1,5 @@
-; probe_axis - one probing move along one axis: coarse probe, back off,
-; measuring probe, back off. Used by the probe_* routines; not meant to be
+; probe_axis - one probing move along one axis: coarse probe, lift off,
+; measuring probe, lift off. Used by the probe_* routines; not meant to be
 ; called on its own.
 ;
 ;   o<probe_axis> call [axis] [dir] [seek]
@@ -10,11 +10,16 @@
 ; Returns the contact position (current work coordinates) in #<_value>.
 ; #<_probe_err> is 0 on success, otherwise:
 ;   1  no contact within seek
-;   2  probe still touching after backing off
+;   2  probe didn't release within [PROBE]RELEASE of lifting off
 ;   3  probe already touching before the probing move
 ; and #<_probe_err_axis> / #<_probe_err_dir> say which move failed. On an
 ; error nothing else moves; the caller restores its modes (M72) and calls
 ; probe_abort.
+;
+; Lifting off is a probing move too (G38.5, away from the surface until the
+; probe releases), then a plain move of [PROBE]BACKOFF for clearance. A
+; stylus can flicker as it unseats, and during a plain move that stops
+; LinuxCNC with "probe tripped during non-probe move".
 ;
 ; The caller sets G21 G90 G94. All moves here are absolute, so no modes are
 ; changed: M70/M72 only work within one call level, so the public routine
@@ -34,78 +39,48 @@ o<probe_axis> sub
   #<_probe_err_axis> = #<axis>
   #<_probe_err_dir> = #<dir>
 
-  ; Start position along the probing axis.
-  o110 if [#<axis> EQ 0]
-    #<start> = #<_x>
-  o110 elseif [#<axis> EQ 1]
-    #<start> = #<_y>
-  o110 else
-    #<start> = #<_z>
-  o110 endif
-
   ; ---- coarse probe
   M66 P0 L0
-  o120 if [#5399 EQ 1]
+  o110 if [#5399 EQ 1]
     #<_probe_err> = 3
     o<probe_axis> return [0]
-  o120 endif
+  o110 endif
 
-  #<target> = [#<start> + #<dir> * #<seek>]
-  o130 if [#<axis> EQ 0]
-    G38.3 X#<target> F#<_ini[PROBE]FAST_FEED>
-  o130 elseif [#<axis> EQ 1]
-    G38.3 Y#<target> F#<_ini[PROBE]FAST_FEED>
-  o130 else
-    G38.3 Z#<target> F#<_ini[PROBE]FAST_FEED>
-  o130 endif
-  o140 if [#5070 EQ 0]
+  o<probe_axis_move> call [#<axis>] [#<dir> * #<seek>] [#<_ini[PROBE]FAST_FEED>]
+  o120 if [#5070 EQ 0]
     #<_probe_err> = 1
+    o<probe_axis> return [0]
+  o120 endif
+  o<probe_axis_lift> call [#<axis>] [#<dir>]
+  o130 if [#<_probe_err> NE 0]
+    o<probe_axis> return [0]
+  o130 endif
+
+  ; ---- measuring probe, from the lifted-off position
+  M66 P0 L0
+  o140 if [#5399 EQ 1]
+    #<_probe_err> = 3
     o<probe_axis> return [0]
   o140 endif
 
-  ; ---- back off and check the probe let go
-  o145 if [#<axis> EQ 0]
-    G0 X[#<_x> - #<dir> * #<backoff>]
-  o145 elseif [#<axis> EQ 1]
-    G0 Y[#<_y> - #<dir> * #<backoff>]
-  o145 else
-    G0 Z[#<_z> - #<dir> * #<backoff>]
-  o145 endif
-  M66 P0 L0
-  o150 if [#5399 EQ 1]
-    #<_probe_err> = 2
+  o<probe_axis_move> call [#<axis>] [#<dir> * [#<backoff> + #<_ini[PROBE]RELEASE>]] [#<_ini[PROBE]SLOW_FEED>]
+  o150 if [#5070 EQ 0]
+    #<_probe_err> = 1
     o<probe_axis> return [0]
   o150 endif
 
-  ; ---- measuring probe, from the backed-off position
   o160 if [#<axis> EQ 0]
-    G38.3 X[#<_x> + #<dir> * #<backoff> * 2] F#<_ini[PROBE]SLOW_FEED>
+    #<contact> = #5061
   o160 elseif [#<axis> EQ 1]
-    G38.3 Y[#<_y> + #<dir> * #<backoff> * 2] F#<_ini[PROBE]SLOW_FEED>
+    #<contact> = #5062
   o160 else
-    G38.3 Z[#<_z> + #<dir> * #<backoff> * 2] F#<_ini[PROBE]SLOW_FEED>
+    #<contact> = #5063
   o160 endif
-  o170 if [#5070 EQ 0]
-    #<_probe_err> = 1
+
+  o<probe_axis_lift> call [#<axis>] [#<dir>]
+  o170 if [#<_probe_err> NE 0]
     o<probe_axis> return [0]
   o170 endif
-
-  o180 if [#<axis> EQ 0]
-    #<contact> = #5061
-  o180 elseif [#<axis> EQ 1]
-    #<contact> = #5062
-  o180 else
-    #<contact> = #5063
-  o180 endif
-
-  ; back off again, clear of the surface
-  o190 if [#<axis> EQ 0]
-    G0 X[#<_x> - #<dir> * #<backoff>]
-  o190 elseif [#<axis> EQ 1]
-    G0 Y[#<_y> - #<dir> * #<backoff>]
-  o190 else
-    G0 Z[#<_z> - #<dir> * #<backoff>]
-  o190 endif
 
 o<probe_axis> endsub [#<contact>]
 M2

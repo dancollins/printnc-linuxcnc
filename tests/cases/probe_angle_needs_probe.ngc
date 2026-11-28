@@ -1,0 +1,4 @@
+; probe_angle refuses to run unless the probe (T99) is loaded
+G21 G90
+o<probe_angle> call [1] [-5] [3] [40]
+M2

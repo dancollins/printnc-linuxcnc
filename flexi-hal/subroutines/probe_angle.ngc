@@ -1,0 +1,137 @@
+; probe_angle - probe several points along one face, fit a straight line
+; through them, and rotate the active work offset so that face is square to
+; the axes (G10 L2 P0 R).
+;
+;   o<probe_angle> call [axis] [step_out] [step_down] [spacing] [points] [report]
+;
+;   axis       0: a face square to X (probed in X, points spaced along Y)
+;              1: a face square to Y (probed in Y, points spaced along X)
+;   step_out   required, as probe_x / probe_y: signed, the side of the
+;              face you're on (+5 for a face on the + side of the stock)
+;   step_down  mm below the start Z to probe at (0 = at the start Z)
+;   spacing    required: distance between points along the face (mm,
+;              signed: the direction to step from the first point)
+;   points     how many points (0 or left out = 3; 2 to 20)
+;   report     0 or left out: set the rotation; 1: only report it
+;
+; Start as for probe_x / probe_y, at the first point: above the stock,
+; inside the face. It probes there, steps along by spacing for each further
+; point, and ends back at the start. Spread the points as far apart as the
+; face allows: the angle is only as good as span / probing repeatability.
+;
+; Run it before zeroing: LinuxCNC rotates about the work offset's origin,
+; so set the angle first, then probe_corner (or probe_x / probe_y) for X0
+; Y0. Running it again with report = 1 should then show about 0. Clear the
+; rotation with G10 L2 P0 R0.
+;
+; Reports the angle of the face, the new rotation, and the straightness:
+; the furthest any point is from the fitted line (a burr or a bowed edge
+; shows up here). The face angle in the current coordinates is left in
+; #<_probe_angle>, the rotation it would set in #<_probe_rotation>.
+; Points are kept in #4001-#4040 while it runs. Modal state is restored on
+; every way out.
+
+o<probe_angle> sub
+
+  #<axis>    = #1
+  #<out>     = #2
+  #<down>    = #3
+  #<spacing> = #4
+  #<n>       = #5
+  o100 if [[#<axis> NE 0] AND [#<axis> NE 1]]
+    (abort, probe_angle: axis must be 0 for a face square to X or 1 for a face square to Y)
+  o100 endif
+  o110 if [#<out> EQ 0]
+    (abort, probe_angle: give step_out, e.g. o<probe_angle> call [1] [-5] [3] [40])
+  o110 endif
+  o120 if [#<spacing> EQ 0]
+    (abort, probe_angle: give the spacing between points, e.g. o<probe_angle> call [1] [-5] [3] [40])
+  o120 endif
+  o130 if [#<n> EQ 0]
+    #<n> = 3
+  o130 endif
+  o140 if [[#<n> LT 2] OR [#<n> GT 20] OR [FIX[#<n>] NE #<n>]]
+    (abort, probe_angle: points must be a whole number from 2 to 20)
+  o140 endif
+
+  o<probe_guard> call
+
+  M70                  ; save modal state; every exit below restores it (M72)
+  G21 G90 G94
+
+  #<x0> = #<_x>
+  #<y0> = #<_y>
+
+  ; Each point: a = position along the face, f = face position across it.
+  #<i> = 0
+  o200 while [#<i> LT #<n>]
+    o210 if [#<axis> EQ 0]
+      G1 Y[#<y0> + #<i> * #<spacing>] F#<_ini[PROBE]MOVE_FEED>
+      #[4001 + #<i>] = #<_y>
+    o210 else
+      G1 X[#<x0> + #<i> * #<spacing>] F#<_ini[PROBE]MOVE_FEED>
+      #[4001 + #<i>] = #<_x>
+    o210 endif
+
+    o<probe_edge> call [#<axis>] [#<out>] [#<down>]
+    o220 if [#<_probe_err> NE 0]
+      M72
+      o<probe_abort> call
+    o220 endif
+    #[4021 + #<i>] = #<_value>
+
+    #<i> = [#<i> + 1]
+  o200 endwhile
+
+  G0 X#<x0> Y#<y0>
+
+  ; Least-squares line f = m * a + b.
+  #<sa> = 0
+  #<sf> = 0
+  #<saa> = 0
+  #<saf> = 0
+  #<i> = 0
+  o300 while [#<i> LT #<n>]
+    #<sa>  = [#<sa> + #[4001 + #<i>]]
+    #<sf>  = [#<sf> + #[4021 + #<i>]]
+    #<saa> = [#<saa> + #[4001 + #<i>] ** 2]
+    #<saf> = [#<saf> + #[4001 + #<i>] * #[4021 + #<i>]]
+    #<i> = [#<i> + 1]
+  o300 endwhile
+  #<m> = [[#<n> * #<saf> - #<sa> * #<sf>] / [#<n> * #<saa> - #<sa> ** 2]]
+  #<b> = [[#<sf> - #<m> * #<sa>] / #<n>]
+
+  ; Straightness: the furthest point from the line, measured across it.
+  #<worst> = 0
+  #<i> = 0
+  o310 while [#<i> LT #<n>]
+    #<dev> = ABS[#[4021 + #<i>] - [#<m> * #[4001 + #<i>] + #<b>]]
+    o320 if [#<dev> GT #<worst>]
+      #<worst> = #<dev>
+    o320 endif
+    #<i> = [#<i> + 1]
+  o310 endwhile
+  #<worst> = [#<worst> / SQRT[1 + #<m> ** 2]]
+
+  ; Angle of the face, counterclockwise, from the axis it should run along
+  ; (Y for an X face, X for a Y face). LinuxCNC's R is counterclockwise
+  ; too, so adding it to the current rotation squares the face.
+  o330 if [#<axis> EQ 0]
+    #<_probe_angle> = [0 - ATAN[#<m>]/[1]]
+  o330 else
+    #<_probe_angle> = ATAN[#<m>]/[1]
+  o330 endif
+  #<r0> = #[5230 + 20 * [#5220 - 1]]   ; current rotation of the active offset
+  #<_probe_rotation> = [#<r0> + #<_probe_angle>]
+
+  o340 if [#6 EQ 0]
+    G10 L2 P0 R#<_probe_rotation>
+    (DEBUG, probe_angle: face at #<_probe_angle> deg over #<n> points, straight to #<worst> mm; rotation #<r0> -> #<_probe_rotation> deg)
+  o340 else
+    (DEBUG, probe_angle: face at #<_probe_angle> deg over #<n> points, straight to #<worst> mm; rotation is #<r0> deg, would be #<_probe_rotation>)
+  o340 endif
+
+  M72
+
+o<probe_angle> endsub
+M2

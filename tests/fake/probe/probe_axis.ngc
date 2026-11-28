@@ -14,7 +14,9 @@
 ; is). Z contacts are the ball's bottom, X/Y contacts its centre.
 ;
 ; The part, all in current work coordinates (#<_sim_part>):
-;   1  block   #<_sim_x0>..#<_sim_x1>, #<_sim_y0>..#<_sim_y1>, top #<_sim_top>
+;   1  block   #<_sim_x0>..#<_sim_x1>, #<_sim_y0>..#<_sim_y1>, top #<_sim_top>,
+;             turned #<_sim_skew> degrees counterclockwise about X0 Y0
+;             (optional, default 0)
 ;   2  hole    centre #<_sim_cx>, #<_sim_cy>, diameter #<_sim_d> (through)
 ;   3  pin     centre #<_sim_cx>, #<_sim_cy>, diameter #<_sim_d>, top #<_sim_top>
 
@@ -47,31 +49,48 @@ o<probe_axis> sub
   #<hit> = 0
   #<c> = 0
   o200 if [#<_sim_part> EQ 1]
+    ; Work in the block's own frame: rotate the probe position and the
+    ; probing direction by -skew.
+    #<sk> = 0
+    o201 if [EXISTS[#<_sim_skew>]]
+      #<sk> = #<_sim_skew>
+    o201 endif
+    #<cs> = COS[#<sk>]
+    #<sn> = SIN[#<sk>]
+    #<px> = [#<_x> * #<cs> + #<_y> * #<sn>]
+    #<py> = [0 - #<_x> * #<sn> + #<_y> * #<cs>]
+
     o210 if [#<axis> EQ 2]
-      o211 if [[#<_x> GE #<_sim_x0>] AND [#<_x> LE #<_sim_x1>] AND [#<_y> GE #<_sim_y0>] AND [#<_y> LE #<_sim_y1>]]
+      o211 if [[#<px> GE #<_sim_x0>] AND [#<px> LE #<_sim_x1>] AND [#<py> GE #<_sim_y0>] AND [#<py> LE #<_sim_y1>]]
         #<hit> = 1
         #<c> = #<_sim_top>
       o211 endif
     o210 elseif [#<_z> LT #<_sim_top>]
       o212 if [#<axis> EQ 0]
-        #<lo> = #<_sim_x0>
-        #<hi> = #<_sim_x1>
-        #<ulo> = #<_sim_y0>
-        #<uhi> = #<_sim_y1>
+        #<ex> = [#<dir> * #<cs>]
+        #<ey> = [0 - #<dir> * #<sn>]
       o212 else
-        #<lo> = #<_sim_y0>
-        #<hi> = #<_sim_y1>
-        #<ulo> = #<_sim_x0>
-        #<uhi> = #<_sim_x1>
+        #<ex> = [#<dir> * #<sn>]
+        #<ey> = [#<dir> * #<cs>]
       o212 endif
-      o213 if [[#<u> GE #<ulo>] AND [#<u> LE #<uhi>]]
-        #<hit> = 1
-        o214 if [#<dir> LT 0]
-          #<c> = [#<hi> + #<r>]
-        o214 else
-          #<c> = [#<lo> - #<r>]
-        o214 endif
+      ; The ball centre can't get within r of the block: ray against the
+      ; block grown by r (square corners, fine for faces).
+      o<fake_slab> call [#<px>] [#<ex>] [#<_sim_x0> - #<r>] [#<_sim_x1> + #<r>]
+      #<tnx> = #<_fake_tn>
+      #<tfx> = #<_fake_tf>
+      o<fake_slab> call [#<py>] [#<ey>] [#<_sim_y0> - #<r>] [#<_sim_y1> + #<r>]
+      #<tn> = #<_fake_tn>
+      #<tf> = #<_fake_tf>
+      o213 if [#<tnx> GT #<tn>]
+        #<tn> = #<tnx>
       o213 endif
+      o214 if [#<tfx> LT #<tf>]
+        #<tf> = #<tfx>
+      o214 endif
+      o215 if [[#<tn> LE #<tf>] AND [#<tn> GE 0]]
+        #<hit> = 1
+        #<c> = [#<start> + #<dir> * #<tn>]
+      o215 endif
     o210 endif
 
   o200 elseif [#<_sim_part> EQ 2]

@@ -1,0 +1,4 @@
+FAKE probe
+MATCH face at -1\.000000 deg over 2\.000000 points, straight to 0\.000000 mm; rotation is 0\.000000 deg, would be -1\.000000
+NOMATCH SET_XY_ROTATION\(-1\.0000\)
+NOMATCH abort

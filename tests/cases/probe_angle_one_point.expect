@@ -1,0 +1,2 @@
+MATCH points must be a whole number from 2 to 20
+NOMATCH STRAIGHT_(TRAVERSE|FEED|PROBE)

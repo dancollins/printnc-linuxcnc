@@ -1,0 +1,4 @@
+; probe_angle needs the spacing between points
+G21 G90
+o<probe_angle> call [1] [-5] [3]
+M2

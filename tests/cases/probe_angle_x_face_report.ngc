@@ -1,0 +1,15 @@
+; probe_angle report only, on the left face of a block turned 1 deg
+; clockwise: two points 20 mm apart along Y; reports -1 deg, sets nothing.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0 R0
+#<_sim_part> = 1
+#<_sim_x0> = 0
+#<_sim_x1> = 100
+#<_sim_y0> = 0
+#<_sim_y1> = 60
+#<_sim_top> = 10
+#<_sim_skew> = -1
+G0 X3 Y10 Z12
+o<probe_angle> call [0] [-5] [3] [20] [2] [1]
+M2

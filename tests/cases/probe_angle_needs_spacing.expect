@@ -1,0 +1,2 @@
+MATCH give the spacing between points
+NOMATCH STRAIGHT_(TRAVERSE|FEED|PROBE)

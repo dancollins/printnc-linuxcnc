@@ -1,0 +1,30 @@
+; One slab of a ray/box test for the FAKE probe_axis: where the ray
+; p + t * e enters and leaves lo..hi along one axis.
+;
+;   o<fake_slab> call [p] [e] [lo] [hi]
+;
+; Sets #<_fake_tn> / #<_fake_tf> (entry / exit t); a ray parallel to the
+; slab is inside it for all t or for none.
+
+o<fake_slab> sub
+
+  o100 if [ABS[#2] GT 0.000000001]
+    #<t1> = [[#3 - #1] / #2]
+    #<t2> = [[#4 - #1] / #2]
+    o110 if [#<t1> LT #<t2>]
+      #<_fake_tn> = #<t1>
+      #<_fake_tf> = #<t2>
+    o110 else
+      #<_fake_tn> = #<t2>
+      #<_fake_tf> = #<t1>
+    o110 endif
+  o100 elseif [[#1 GE #3] AND [#1 LE #4]]
+    #<_fake_tn> = -1000000
+    #<_fake_tf> = 1000000
+  o100 else
+    #<_fake_tn> = 1000000
+    #<_fake_tf> = -1000000
+  o100 endif
+
+o<fake_slab> endsub
+M2

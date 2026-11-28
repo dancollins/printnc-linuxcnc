@@ -68,11 +68,22 @@ the `[PROBE]` section of `remora-flexi.ini`.
 | `o<probe_x> call [step_out] [step_down] [report]` | Find one face perpendicular to X and set X0 there. Start above the stock, inside the face. It steps out by `step_out` (required, signed: `+5` for a face on the +X side of the stock, `-5` for the -X side), down by `step_down`, probes back in, and returns to the start. |
 | `o<probe_y> call [step_out] [step_down] [report]` | The same for Y. |
 | `o<probe_corner> call [corner] [depth] [report]` | Set X0 Y0 Z0 at an outside corner. `corner`, clockwise seen from above with the front (-Y) towards you: 0 front-left (default), 1 back-left, 2 back-right, 3 front-right. Jog the probe over the corner to within a couple of mm, a few mm above the top. It probes the top 5 mm in, then each face 5 mm along from the corner, `depth` below the top (default 3 mm). After the top it moves at `[PROBE]CLEARANCE` (1 mm) above it, so the start height doesn't matter, and it ends there over the start: Z1 once Z0 is set. |
+| `o<probe_angle> call [axis] [step_out] [step_down] [spacing] [points] [report]` | Square up skewed stock: probe several points along one face and rotate the active work offset so the face runs along the axis. `axis` 0 for a face square to X (points along Y), 1 for a face square to Y (points along X). `step_out` and `step_down` as `probe_x`/`probe_y`; `spacing` (required, signed) between points; `points` 2-20 (default 3). Start at the first point as for `probe_x`/`probe_y`. Reports the face's angle, the new rotation, and how straight the face is. See below. |
 | `o<probe_boss> call [size_x] [size_y] [depth] [report]` | Set X0 Y0 at the centre of a round or rectangular boss. `size_x` (required) is its rough size, `size_y` defaults to `size_x`. Start above it, roughly centred. Probes the top, then (at `CLEARANCE` above it) both X faces, both Y faces, and X again now Y is centred. Reports the measured sizes. |
 | `o<probe_hole> call [seek] [report]` | Set X0 Y0 at the centre of a hole. Start inside it at the depth to probe, roughly centred. `seek` is how far to search each way (default `MAX_SEEK`), so a bit over half the diameter. Reports the measured sizes. |
 | `o<probe_calibrate> call [pin_dia] [depth]` | Measure the stylus's effective diameter on a pin of known size (required: a gauge pin, or a shoulder bolt's measured shoulder) and store it as T99's diameter in the tool table. Start above the pin, roughly centred. See below. |
 | `o<probe_ts_ref> call` | With the probe loaded: touch it on the toolsetter and store the reference. `M6 T99` does this automatically; run it by hand to re-measure. |
 | `o<tool_touchoff> call` | Measure the loaded tool on the toolsetter and apply its length. `M6` does this automatically; run it by hand to re-measure. |
+
+For stock clamped at an angle, run `probe_angle` first, then zero with
+`probe_corner` (or `probe_x`/`probe_y`). LinuxCNC rotates the work offset
+about its origin, so the angle has to be set before X0 Y0. G-code moves in
+that offset then follow the rotated axes. Spread the points
+as far apart as the face allows. A second run with `report` = 1 should show
+about 0. `probe_corner` prints the rotation in force, so a leftover angle
+from an earlier job shows up; clear it with `G10 L2 P0 R0`. For parts you
+make repeatedly, squaring the vise or a fixture stop is still better than
+relying on a stored angle.
 
 The X/Y routines correct for the stylus using T99's diameter in the tool
 table. A 2 mm ball trips a little before its surface really touches, so

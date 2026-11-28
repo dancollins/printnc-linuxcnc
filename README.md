@@ -19,9 +19,12 @@ Tool changes are manual. `M6 Tn` stops the spindle and coolant (waiting for
 spin-down only if the spindle was running), goes up to machine Z max and
 over to the change position, and shows the "insert tool" prompt. After you
 swap the tool and confirm, it touches the new tool off on the toolsetter,
-applies its length (`G43`), and goes back to Z max over work X0 Y0. For the
-probe (`M6 T99`) it measures the probe's reference instead. The program carries on from there; LinuxCNC waits for the spindle to
-reach speed after `M3` before the first cutting move.
+applies its length (`G43`), and goes back to Z max over work X0 Y0. The
+program carries on from there; LinuxCNC waits for the spindle to reach speed
+after `M3` before the first cutting move.
+
+For the probe (`M6 T99`) it measures the probe's reference instead, and
+stays at Z max over the toolsetter so you can jog it to the stock.
 
 Positions and feeds are in the `[CHANGE_POSITION]` and `[TOOLSENSOR]`
 sections of `remora-flexi.ini`.

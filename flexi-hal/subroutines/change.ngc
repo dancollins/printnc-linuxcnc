@@ -11,7 +11,8 @@
 ;    length. For T99 (the probe, the reference tool) measure it with
 ;    probe_ts_ref instead, which stores a new reference. T0 clears the tool
 ;    length offset.
-; 4. Back up to machine Z max and to work X0 Y0, leaving Z at max.
+; 4. Back up to machine Z max. Cutting tools then go over work X0 Y0,
+;    leaving Z at max; the probe stays over the toolsetter.
 ;
 ; change_prolog (stdglue) provides #<tool_in_spindle> and #<selected_tool>.
 ; Returning [1] tells change_epilog the change succeeded.
@@ -50,7 +51,11 @@ o<change> sub
   o110 endif
 
   G53 G0 Z0
-  G0 X0 Y0             ; work X0 Y0 (G90), Z stays at machine max
+  ; Cutting tools go back over work X0 Y0, ready for the program. The probe
+  ; stays where it is (over the toolsetter) to be jogged to the stock.
+  o115 if [#<selected_tool> NE 99]
+    G0 X0 Y0           ; work X0 Y0 (G90), Z stays at machine max
+  o115 endif
   M72
 
   ; Apply the new tool's length after M72, so restoring the saved modes

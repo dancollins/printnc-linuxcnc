@@ -147,7 +147,8 @@
 
 
 # Probe
-	net probe_input motion.probe-input <= flexi.input.PROBE
+	# PROBE reads TRUE at rest and FALSE on contact, so motion gets the inverted pin
+	net probe_input motion.probe-input <= flexi.input.PROBE.not
 
 # Tool change: no tool changer, so tool-prepare is looped straight back.
 # For an Axis prompt on M6, uncomment the hal_manualtoolchange lines.

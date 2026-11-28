@@ -1,0 +1,63 @@
+; probe_z - probe straight down onto the stock and set Z0 of the active work
+; offset at the point of contact.
+;
+; Start with the probe (T99) loaded and a few mm above the surface:
+;   M61 Q99 G43 H99
+;   o<probe_z> call
+;   o<probe_z> call [max_travel] [fast_feed] [slow_feed] [retract]
+;
+; All arguments are optional (0 or left out = default), in mm and mm/min:
+;   max_travel  how far down to search before giving up      (default 10)
+;   fast_feed   first, coarse probe                          (default 150)
+;   slow_feed   second, measuring probe                      (default 25)
+;   retract     how far to lift after zeroing                (default 5)
+;
+; G38.2 stops with an error if it travels max_travel without contact, or if
+; the probe is already tripped when it starts. Modal state (G90/G91, feed,
+; units) is saved on entry and restored on return.
+
+o<probe_z> sub
+
+  #<max>     = #1
+  #<fast>    = #2
+  #<slow>    = #3
+  #<retract> = #4
+
+  o100 if [#<max> LE 0]
+    #<max> = 10
+  o100 endif
+  o110 if [#<fast> LE 0]
+    #<fast> = 150
+  o110 endif
+  o120 if [#<slow> LE 0]
+    #<slow> = 25
+  o120 endif
+  o130 if [#<retract> LE 0]
+    #<retract> = 5
+  o130 endif
+
+  #<backoff> = 1       ; lift between the coarse and the measuring probe
+
+  ; Never probe with a cutter loaded: the probe input would not trip and
+  ; G38.2 would drive the tool into the stock.
+  o140 if [#5400 NE 99]
+    (abort, probe_z: load the probe first with M61 Q99 G43 H99)
+  o140 endif
+
+  M73                  ; restore modal state when this sub returns
+  G21 G94 G91          ; mm, feed per minute, relative moves
+
+  G38.2 Z-[#<max>] F[#<fast>]           ; coarse probe
+  G0 Z[#<backoff>]
+  G38.2 Z-[#<backoff> * 2] F[#<slow>]   ; measuring probe
+
+  ; #5063 is the Z where the probe tripped, in the current coordinates.
+  ; Make that point Z0: set the current position to its height above it.
+  #<touched> = #5063
+  G10 L20 P0 Z[#<_z> - #<touched>]
+
+  G0 Z[#<retract>]
+  (DEBUG, probe_z: Z0 set at contact, probe now at Z%.3f[#<_z>])
+
+o<probe_z> endsub
+M2

@@ -19,6 +19,10 @@
 ;             (optional, default 0)
 ;   2  hole    centre #<_sim_cx>, #<_sim_cy>, diameter #<_sim_d> (through)
 ;   3  pin     centre #<_sim_cx>, #<_sim_cy>, diameter #<_sim_d>, top #<_sim_top>
+;
+; Optional runout: the ball sits #<_sim_runout> mm off the spindle axis, towards
+; #<_sim_runout_dir> degrees (counterclockwise from +X) at spindle angle 0,
+; and turns clockwise with #<_probe_runout_angle> (set by probe_runout).
 
 o<probe_axis> sub
 
@@ -35,12 +39,30 @@ o<probe_axis> sub
   #<_probe_err_axis> = #<axis>
   #<_probe_err_dir> = #<dir>
 
+  ; Runout: the ball sits #<_sim_runout> off the spindle axis, towards
+  ; #<_sim_runout_dir> degrees at spindle angle 0, and turns clockwise with
+  ; the spindle (#<_probe_runout_angle>, set by probe_runout). The part is
+  ; touched by the ball, so work in ball positions (bx, by) and convert the
+  ; contact back to the machine position at the end.
+  #<ox> = 0
+  #<oy> = 0
+  o105 if [EXISTS[#<_sim_runout>]]
+    #<sa> = #<_sim_runout_dir>
+    o106 if [EXISTS[#<_probe_runout_angle>]]
+      #<sa> = [#<sa> - #<_probe_runout_angle>]
+    o106 endif
+    #<ox> = [#<_sim_runout> * COS[#<sa>]]
+    #<oy> = [#<_sim_runout> * SIN[#<sa>]]
+  o105 endif
+  #<bx> = [#<_x> + #<ox>]
+  #<by> = [#<_y> + #<oy>]
+
   o110 if [#<axis> EQ 0]
-    #<start> = #<_x>
-    #<u> = #<_y>          ; position across the probing direction
+    #<start> = #<bx>
+    #<u> = #<by>          ; position across the probing direction
   o110 elseif [#<axis> EQ 1]
-    #<start> = #<_y>
-    #<u> = #<_x>
+    #<start> = #<by>
+    #<u> = #<bx>
   o110 else
     #<start> = #<_z>
   o110 endif
@@ -57,8 +79,8 @@ o<probe_axis> sub
     o201 endif
     #<cs> = COS[#<sk>]
     #<sn> = SIN[#<sk>]
-    #<px> = [#<_x> * #<cs> + #<_y> * #<sn>]
-    #<py> = [0 - #<_x> * #<sn> + #<_y> * #<cs>]
+    #<px> = [#<bx> * #<cs> + #<by> * #<sn>]
+    #<py> = [0 - #<bx> * #<sn> + #<by> * #<cs>]
 
     o210 if [#<axis> EQ 2]
       o211 if [[#<px> GE #<_sim_x0>] AND [#<px> LE #<_sim_x1>] AND [#<py> GE #<_sim_y0>] AND [#<py> LE #<_sim_y1>]]
@@ -112,7 +134,7 @@ o<probe_axis> sub
 
   o200 elseif [#<_sim_part> EQ 3]
     o230 if [#<axis> EQ 2]
-      o231 if [[[#<_x> - #<_sim_cx>] ** 2 + [#<_y> - #<_sim_cy>] ** 2] LE [[#<_sim_d> / 2] ** 2]]
+      o231 if [[[#<bx> - #<_sim_cx>] ** 2 + [#<by> - #<_sim_cy>] ** 2] LE [[#<_sim_d> / 2] ** 2]]
         #<hit> = 1
         #<c> = #<_sim_top>
       o231 endif
@@ -145,6 +167,12 @@ o<probe_axis> sub
   o400 if [#<hit> EQ 0]
     #<c> = [#<start> + #<dir> * #<seek>]
   o400 endif
+  ; back from the ball's position to the machine's
+  o405 if [#<axis> EQ 0]
+    #<c> = [#<c> - #<ox>]
+  o405 elseif [#<axis> EQ 1]
+    #<c> = [#<c> - #<oy>]
+  o405 endif
   o<fake_probe_move> call [#<axis>] [#<c>] [#<_ini[PROBE]FAST_FEED>]
   o410 if [#<hit> EQ 0]
     #<_probe_err> = 1

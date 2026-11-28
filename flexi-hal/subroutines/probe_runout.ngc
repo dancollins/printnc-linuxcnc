@@ -1,0 +1,140 @@
+; probe_runout - measure how far the stylus ball sits off the spindle axis,
+; by measuring a pin with the spindle turned to n evenly spaced angles.
+;
+;   o<probe_runout> call [pin_dia] [n] [depth]
+;
+;   pin_dia  required: the pin's diameter (mm), as for probe_calibrate
+;   n        how many angles round the circle, 2 to 36 (0 or left out = 4):
+;            360/n degrees apart. 2 is a quick 0/180 check while adjusting.
+;   depth    how far below the pin's top to probe (0 or left out = 3 mm)
+;
+; Start as for probe_calibrate: probe (T99) loaded the way you normally load
+; it (this is 0 degrees), above the pin, roughly centred, a few mm above its
+; top. It measures the pin like probe_boss, then for each further angle
+; asks you to turn the spindle clockwise (seen from above) to that angle and
+; press resume (M0), and finishes with 0 degrees again, so n + 1
+; measurements. Mark the spindle so the angles repeat.
+;
+; An off-centre ball shifts the measured pin centre the opposite way, so
+; the centres trace a circle whose radius is the ball's offset and whose
+; middle is the pin's true centre. It reports:
+;   - where the ball sits off the spindle axis at 0 degrees (X, Y and the
+;     distance), i.e. which way and how far to adjust it; a dial indicator
+;     on the ball would read twice that;
+;   - how far each angle's centre is from that circle (the probe's
+;     direction-dependent trip point, and repeatability);
+;   - how well the repeated 0 degree measurement matches the first.
+; The ball offset at 0 degrees is left in #<_runout_x> / #<_runout_y> and
+; its size in #<_runout>. Nothing on the machine is changed. Centres are
+; kept in #4001-#4077 while it runs. Modal state is restored on every way
+; out.
+
+o<probe_runout> sub
+
+  #<pin>   = #1
+  #<n>     = #2
+  #<depth> = #3
+  o100 if [#<pin> LE 0]
+    (abort, probe_runout: give the pin's diameter, e.g. o<probe_runout> call [7.98] [8])
+  o100 endif
+  o110 if [#<n> EQ 0]
+    #<n> = 4
+  o110 endif
+  o120 if [[#<n> LT 2] OR [#<n> GT 36] OR [FIX[#<n>] NE #<n>]]
+    (abort, probe_runout: n must be a whole number from 2 to 36)
+  o120 endif
+  o130 if [#<depth> LE 0]
+    #<depth> = 3
+  o130 endif
+
+  o<probe_guard> call
+
+  M70                  ; save modal state; every exit below restores it (M72)
+  G21 G90 G94
+
+  ; Measure at 0, 360/n, ..., then 0 again (k = n).
+  #<k> = 0
+  o200 while [#<k> LE #<n>]
+    #<_probe_runout_angle> = [[#<k> MOD #<n>] * 360 / #<n>]
+    o210 if [#<k> GT 0]
+      (DEBUG, probe_runout: turn the spindle clockwise to #<_probe_runout_angle> deg, then press resume)
+      M0
+    o210 endif
+
+    o<probe_boss_measure> call [#<pin>] [#<pin>] [#<depth>]
+    o220 if [#<_probe_err> NE 0]
+      M72
+      o<probe_abort> call
+    o220 endif
+    #[4001 + #<k>] = #<_probe_x>
+    #[4041 + #<k>] = #<_probe_y>
+    (DEBUG, probe_runout: #<_probe_runout_angle> deg: centre X#<_probe_x> Y#<_probe_y>, size X#<_probe_size_x> Y#<_probe_size_y>)
+
+    #<k> = [#<k> + 1]
+  o200 endwhile
+
+  ; The circle through the centres of angles 0 .. n-1 (the repeat of 0 is
+  ; only a check). Its middle is the pin's true centre, relative to the
+  ; spindle axis. For n = 2 that's just the midpoint; otherwise a least
+  ; squares (Kasa) circle fit, which doesn't need the angles to be exact.
+  #<mx> = 0
+  #<my> = 0
+  #<i> = 0
+  o300 while [#<i> LT #<n>]
+    #<mx> = [#<mx> + #[4001 + #<i>]]
+    #<my> = [#<my> + #[4041 + #<i>]]
+    #<i> = [#<i> + 1]
+  o300 endwhile
+  #<mx> = [#<mx> / #<n>]
+  #<my> = [#<my> / #<n>]
+  #<cx> = #<mx>
+  #<cy> = #<my>
+
+  o310 if [#<n> GE 3]
+    #<suu> = 0
+    #<svv> = 0
+    #<suv> = 0
+    #<e> = 0
+    #<f> = 0
+    #<i> = 0
+    o320 while [#<i> LT #<n>]
+      #<u> = [#[4001 + #<i>] - #<mx>]
+      #<v> = [#[4041 + #<i>] - #<my>]
+      #<suu> = [#<suu> + #<u> * #<u>]
+      #<svv> = [#<svv> + #<v> * #<v>]
+      #<suv> = [#<suv> + #<u> * #<v>]
+      #<e> = [#<e> + [#<u> * #<u> * #<u> + #<u> * #<v> * #<v>] / 2]
+      #<f> = [#<f> + [#<v> * #<v> * #<v> + #<v> * #<u> * #<u>] / 2]
+      #<i> = [#<i> + 1]
+    o320 endwhile
+    #<det> = [#<suu> * #<svv> - #<suv> * #<suv>]
+    o330 if [ABS[#<det>] GT 0.000000000001]
+      #<cx> = [#<mx> + [#<e> * #<svv> - #<suv> * #<f>] / #<det>]
+      #<cy> = [#<my> + [#<suu> * #<f> - #<e> * #<suv>] / #<det>]
+    o330 endif
+  o310 endif
+
+  ; Ball offset at 0 degrees: the measured centre sits the opposite way.
+  #<_runout_x> = [#<cx> - #4001]
+  #<_runout_y> = [#<cy> - #4041]
+  #<_runout> = SQRT[#<_runout_x> ** 2 + #<_runout_y> ** 2]
+
+  ; How far each angle's centre is from the circle, worst case.
+  #<worst> = 0
+  #<i> = 0
+  o340 while [#<i> LT #<n>]
+    #<dev> = ABS[SQRT[[#[4001 + #<i>] - #<cx>] ** 2 + [#[4041 + #<i>] - #<cy>] ** 2] - #<_runout>]
+    o350 if [#<dev> GT #<worst>]
+      #<worst> = #<dev>
+    o350 endif
+    #<i> = [#<i> + 1]
+  o340 endwhile
+
+  #<repeat> = SQRT[[#[4001 + #<n>] - #4001] ** 2 + [#[4041 + #<n>] - #4041] ** 2]
+
+  M72
+
+  (DEBUG, probe_runout: ball is #<_runout> mm off the spindle axis at 0 deg: X#<_runout_x> Y#<_runout_y>; move it the other way. Off the circle by up to #<worst>; 0 deg repeated to #<repeat>)
+
+o<probe_runout> endsub
+M2

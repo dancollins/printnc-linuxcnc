@@ -1,0 +1,4 @@
+; probe_runout needs at least two angles
+G21 G90
+o<probe_runout> call [8] [1]
+M2

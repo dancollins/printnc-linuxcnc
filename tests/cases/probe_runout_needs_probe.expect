@@ -1,0 +1,2 @@
+MATCH load the probe first with M6 T99
+NOMATCH STRAIGHT_(TRAVERSE|FEED|PROBE)

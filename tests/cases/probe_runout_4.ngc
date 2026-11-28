@@ -1,0 +1,16 @@
+; probe_runout with 4 angles on an 8 mm pin, ball 0.1 mm off the spindle axis
+; towards 30 deg: prompts for 90, 180, 270 and 0 deg, and reports the
+; ball at X0.0866 Y0.05 (0.1 mm) at 0 deg, on the circle, repeating.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 3
+#<_sim_cx> = 20
+#<_sim_cy> = 15
+#<_sim_d> = 8
+#<_sim_top> = 10
+#<_sim_runout> = 0.1
+#<_sim_runout_dir> = 30
+G0 X20.5 Y14.5 Z13
+o<probe_runout> call [8] [4]
+M2

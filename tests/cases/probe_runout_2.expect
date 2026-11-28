@@ -1,0 +1,6 @@
+FAKE probe
+MATCH turn the spindle clockwise to 180\.000000 deg
+MATCH turn the spindle clockwise to 0\.000000 deg
+MATCH ball is 0\.050000 mm off the spindle axis at 0 deg: X-?0\.000000 Y-0\.050000
+COUNT 2 PROGRAM_STOP
+NOMATCH abort

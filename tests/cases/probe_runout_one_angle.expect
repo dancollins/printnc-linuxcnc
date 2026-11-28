@@ -1,0 +1,2 @@
+MATCH n must be a whole number from 2 to 36
+NOMATCH STRAIGHT_(TRAVERSE|FEED|PROBE)

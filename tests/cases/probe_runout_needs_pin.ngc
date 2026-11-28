@@ -1,0 +1,4 @@
+; probe_runout needs the pin diameter
+G21 G90
+o<probe_runout> call
+M2

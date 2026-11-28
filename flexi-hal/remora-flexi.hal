@@ -127,14 +127,15 @@
 	# A touch passes straight through in the same servo cycle (no delay on
 	# any measurement). On release, the debounced copy (an up/down counter
 	# over delay servo cycles, 1 ms each) holds it until the contact has
-	# stayed open, so bounce as the stylus unseats can't trip "probe tripped
-	# during non-probe move" on the move after a lift-off. Both run right
+	# stayed open, so a stylus resting on its trip point after a slow probe
+	# (flickering with vibration or a settling motor step, seen at 19 and
+	# 30 ms) still reads touching, and the lift-off uses G38.5. Both run right
 	# after flexi.read.
 	loadrt dbounce names=probe_debounce
 	loadrt or2 names=probe_hold
 	addf probe_debounce servo-thread 2
 	addf probe_hold servo-thread 3
-	setp probe_debounce.delay 10
+	setp probe_debounce.delay 50
 	net probe_held probe_debounce.out => probe_hold.in1
 	net probe_input probe_hold.out => motion.probe-input
 	# Also on digital-in-00, so G-code can read it with M66 P0 L0 (probe routines check it)

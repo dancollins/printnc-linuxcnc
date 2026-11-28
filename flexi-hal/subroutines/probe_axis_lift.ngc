@@ -4,40 +4,45 @@
 ;   o<probe_axis_lift> call [axis] [dir]
 ;   dir  the direction it was probing in; it lifts the other way
 ;
-; If the probe is still touching, it moves away with G38.5 (a probing move
-; that stops when the probe releases) for up to [PROBE]RELEASE, so a
-; stylus flickering as it unseats can't trip "probe tripped during non-probe
-; move". Then a plain move of [PROBE]BACKOFF for clearance. Sets
-; #<_probe_err> = 2 if it never released. G90 is the caller's mode.
+; Every move here is a probing move, so a stylus that flickers as it
+; unseats can't trip "probe tripped during non-probe move":
+;   1. if the probe is touching, G38.5 away (stops when it releases), for
+;      up to [PROBE]RELEASE;
+;   2. G38.3 away for [PROBE]BACKOFF of clearance. If the probe closes again
+;      on the way, that stops it without an error and it goes back to 1.
+; After a slow probe the stylus sits right on its trip point, and vibration
+; or a single settling motor step can open and close it; the HAL release
+; hold (remora-flexi.hal) covers most of that, and this covers the rest.
+; Sets #<_probe_err> = 2 if it doesn't get clear in a few tries. G90 is the
+; caller's mode.
 
 o<probe_axis_lift> sub
 
   #<axis> = #1
   #<away> = [0 - #2]
+  #<tries> = 0
 
-  M66 P0 L0
-  o100 if [#5399 EQ 1]
-    ; G38.5 can't start with the probe already released, hence the check.
-    o110 if [#<axis> EQ 0]
-      G38.5 X[#<_x> + #<away> * #<_ini[PROBE]RELEASE>] F#<_ini[PROBE]SLOW_FEED>
-    o110 elseif [#<axis> EQ 1]
-      G38.5 Y[#<_y> + #<away> * #<_ini[PROBE]RELEASE>] F#<_ini[PROBE]SLOW_FEED>
-    o110 else
-      G38.5 Z[#<_z> + #<away> * #<_ini[PROBE]RELEASE>] F#<_ini[PROBE]SLOW_FEED>
-    o110 endif
-    o120 if [#5070 EQ 0]
+  o100 do
+    #<tries> = [#<tries> + 1]
+    o110 if [#<tries> GT 3]
       #<_probe_err> = 2
       o<probe_axis_lift> return
-    o120 endif
-  o100 endif
+    o110 endif
 
-  o130 if [#<axis> EQ 0]
-    G0 X[#<_x> + #<away> * #<_ini[PROBE]BACKOFF>]
-  o130 elseif [#<axis> EQ 1]
-    G0 Y[#<_y> + #<away> * #<_ini[PROBE]BACKOFF>]
-  o130 else
-    G0 Z[#<_z> + #<away> * #<_ini[PROBE]BACKOFF>]
-  o130 endif
+    ; 1. release. G38.5 can't start with the probe already released,
+    ;    hence the check.
+    M66 P0 L0
+    o120 if [#5399 EQ 1]
+      o<probe_axis_lift_move> call [#<axis>] [#<away> * #<_ini[PROBE]RELEASE>] [5]
+      o130 if [#5070 EQ 0]
+        #<_probe_err> = 2
+        o<probe_axis_lift> return
+      o130 endif
+    o120 endif
+
+    ; 2. clearance, stopping if the probe closes again
+    o<probe_axis_lift_move> call [#<axis>] [#<away> * #<_ini[PROBE]BACKOFF>] [3]
+  o100 while [#5070 EQ 1]
 
 o<probe_axis_lift> endsub
 M2

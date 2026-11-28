@@ -24,4 +24,4 @@ T22  P22  ;Added 20220921
 T23  P23  ;Added 20220921 
 T24  P24  ;Added 20220921 
 T25  P25  ;Added 20220921 
-T99  P99  D+2.000000 ;3D touch probe, 2 mm stylus
+T99  P99  D+1.710000 ;3D touch probe, 2 mm stylus

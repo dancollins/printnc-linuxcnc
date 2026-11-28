@@ -126,11 +126,15 @@
 	# Also on digital-in-00, so G-code can read it with M66 P0 L0 (probe routines check it)
 	net probe_input => motion.digital-in-00
 
-# Tool change: no tool changer, so tool-prepare is looped straight back.
-# For an Axis prompt on M6, uncomment the hal_manualtoolchange lines.
+# Toolsetter airblast on AUX1, switched from G-code with M62/M63 P0 (or M64/M65 P0)
+	net airblast motion.digital-out-00 => flexi.output.AUX1
 
-	#loadusr -W hal_manualtoolchange
-	#net tool-change iocontrol.0.tool-change => hal_manualtoolchange.change
-	#net tool-changed iocontrol.0.tool-changed <= hal_manualtoolchange.changed
-	#net tool-number iocontrol.0.tool-prep-number => hal_manualtoolchange.number
+# Tool change: manual, with Axis's prompt. M6 is remapped (see the ini) and
+# its routine calls the built-in M6, which waits for the prompt's confirm.
+# No tool changer, so tool-prepare is looped straight back.
+
+	loadusr -W hal_manualtoolchange
+	net tool-change iocontrol.0.tool-change => hal_manualtoolchange.change
+	net tool-changed iocontrol.0.tool-changed <= hal_manualtoolchange.changed
+	net tool-number iocontrol.0.tool-prep-number => hal_manualtoolchange.number
 	net tool-prepare-loopback iocontrol.0.tool-prepare => iocontrol.0.tool-prepared

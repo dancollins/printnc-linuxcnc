@@ -1,0 +1,36 @@
+; tool_touchoff - measure the tool in the spindle on the toolsetter and set its
+; length relative to the probe reference (probe_ts_ref), then apply it (G43).
+;
+;   o<tool_touchoff> call            ; the loaded tool
+;   o<tool_touchoff> call [5]        ; set the length of tool 5 (must be loaded)
+;
+; M6 runs this automatically after a tool change. Ends at machine Z max over
+; the toolsetter.
+
+o<tool_touchoff> sub
+
+  #<tool> = #1
+  o100 if [#<tool> LE 0]
+    #<tool> = #5400
+  o100 endif
+
+  o110 if [#<tool> LE 0]
+    (abort, tool_touchoff: no tool loaded)
+  o110 endif
+  o120 if [#<tool> EQ 99]
+    (abort, tool_touchoff: T99 is the probe, use probe_ts_ref instead)
+  o120 endif
+  o130 if [#3000 EQ 0]
+    (abort, tool_touchoff: no toolsetter reference yet, run probe_ts_ref with the probe)
+  o130 endif
+
+  o<ts_probe> call
+
+  ; Longer tools trip higher, so their length (TLO) is positive.
+  #<length> = [#<_value> - #3000]
+  G10 L1 P#<tool> Z#<length>
+  G43 H#<tool>
+  (DEBUG, tool_touchoff: T%d[#<tool>] length %.3f[#<length>] mm)
+
+o<tool_touchoff> endsub
+M2

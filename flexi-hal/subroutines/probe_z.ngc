@@ -2,7 +2,7 @@
 ; offset at the point of contact.
 ;
 ; Start with the probe (T99) loaded and a few mm above the surface:
-;   M61 Q99 G43 H99
+;   M6 T99
 ;   o<probe_z> call
 ;   o<probe_z> call [max_travel] [fast_feed] [slow_feed] [retract]
 ;
@@ -44,7 +44,7 @@ o<probe_z> sub
   ; Never probe with a cutter loaded: the probe input would not trip and
   ; the probing move would drive the tool into the stock.
   o140 if [#5400 NE 99]
-    (abort, probe_z: load the probe first with M61 Q99 G43 H99)
+    (abort, probe_z: load the probe first with M6 T99)
   o140 endif
 
   ; A probing move started with the probe already touching is an error that

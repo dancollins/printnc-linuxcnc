@@ -13,21 +13,44 @@ Firmware, the `flexi` LinuxCNC component and the flashing scripts come from
 The firmware and the component must be from the same commit. See `BUILD.md`
 in that repo for building and flashing.
 
+## Tool changes
+
+Tool changes are manual. `M6 Tn` stops the spindle and coolant, goes up to
+machine Z max and over to the change position, and shows the "insert tool"
+prompt. After you swap the tool and confirm, it touches the new tool off on
+the toolsetter, applies its length (`G43`), and goes back to Z max over work
+X0 Y0. The program carries on from there; LinuxCNC waits for the spindle to
+reach speed after `M3` before the first cutting move.
+
+Positions and feeds are in the `[CHANGE_POSITION]` and `[TOOLSENSOR]`
+sections of `remora-flexi.ini`.
+
 ## Probing
 
-Probe routines are G-code subroutines in `flexi-hal/subroutines`, run from
-MDI. They work under any LinuxCNC UI.
+The probe is tool **T99** (2 mm stylus). It's the reference for tool
+lengths: its own length is 0, and every other tool is measured relative to
+it on the toolsetter. So work Z0 set with the probe stays right for every
+tool.
 
-The probe is tool **T99** (2 mm stylus). `M6` doesn't complete a tool change
-in this config yet, so load the probe with:
+The probe height is set fresh every time it goes in. A typical start:
 
 ```
-M61 Q99 G43 H99
+M6 T99                ; load the probe (clears the old reference)
+o<probe_ts_ref> call  ; touch the probe on the toolsetter: new reference
+o<probe_z> call       ; over the stock: set work Z0
+M6 T1                 ; first tool: changed and touched off automatically
 ```
 
-The routines refuse to run unless T99 is loaded, so they can't be started
-with a cutter in the spindle.
+If the probe is already in the spindle and LinuxCNC just needs telling (after
+a restart, say), `M61 Q99 G43 H99` sets it without any moves.
+
+The routines are G-code subroutines in `flexi-hal/subroutines`, run from
+MDI, so they work under any LinuxCNC UI. The probing routines refuse to run
+unless T99 is loaded, so they can't be started with a cutter in the spindle,
+and every routine leaves G90/G91 and the feed as it found them.
 
 | Routine | Use |
 |---|---|
 | `o<probe_z> call` | Probe down onto the stock and set Z0 of the active work offset at the contact point. Start a few mm above the surface. Optional arguments: `[max_travel] [fast_feed] [slow_feed] [retract]` (defaults 10 mm, 150 and 25 mm/min, 5 mm). |
+| `o<probe_ts_ref> call` | With the probe loaded: touch it on the toolsetter and store the reference. Needed after every `M6 T99`. |
+| `o<tool_touchoff> call` | Measure the loaded tool on the toolsetter and apply its length. `M6` does this automatically; run it by hand to re-measure. |

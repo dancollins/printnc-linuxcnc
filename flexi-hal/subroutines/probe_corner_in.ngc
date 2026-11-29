@@ -106,6 +106,7 @@ o<probe_corner_in> sub
     (DEBUG, probe_corner_in: corner at X%.3f#<wx> Y%.3f#<wy>; rotation %.3f#<rot> deg)
   o140 endif
 
+  o<probe_disarm> call
   M72
 
 o<probe_corner_in> endsub

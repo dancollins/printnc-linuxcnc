@@ -17,9 +17,17 @@ o<probe_guard> sub
     (abort, probe: load the probe first with M6 T99)
   o100 endif
 
-  ; The probe must be in the probe signal (not left in ts_probe's
-  ; toolsetter-only mode) before any 3D probing.
-  M65 P1
+  ; The probe on its own input must read clear. An unplugged probe reads
+  ; the same as a touching one, so this also checks it's connected.
+  M66 P1 L0
+  o105 if [#5399 EQ 1]
+    (abort, probe: the probe reads as touching - is it plugged in and clear of everything?)
+  o105 endif
+
+  ; Arm it: add it to motion's probe signal (see remora-flexi.hal). The
+  ; calling routine disarms it when it finishes (probe_disarm); on_abort
+  ; does if it stops.
+  M64 P1
 
   M66 P0 L0
   o110 if [#5399 EQ 1]

@@ -181,6 +181,7 @@ o<probe_angle> sub
     (DEBUG, probe_angle: face at %.3f#<_probe_angle> deg over %d#<n> points, straight to %.3f#<worst> mm; rotation is %.3f#<r0> deg, would be %.3f#<_probe_rotation>)
   o340 endif
 
+  o<probe_disarm> call
   M72
 
 o<probe_angle> endsub

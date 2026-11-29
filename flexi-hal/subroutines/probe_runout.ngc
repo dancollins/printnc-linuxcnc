@@ -125,6 +125,7 @@ o<probe_runout> sub
 
   #<repeat> = SQRT[[#[4001 + #<n>] - #4001] ** 2 + [#[4041 + #<n>] - #4041] ** 2]
 
+  o<probe_disarm> call
   M72
 
   o320 if [#<n> GE 5]

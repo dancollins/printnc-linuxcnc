@@ -9,6 +9,14 @@
 
 o<probe_guard> sub
 
+  ; As the real one: the probe must read clear on its own input, then it's
+  ; armed (added to the probe signal) for the routine.
+  M66 P1 L0
+  o105 if [#5399 EQ 1]
+    (abort, probe: the probe reads as touching - is it plugged in and clear of everything?)
+  o105 endif
+  M64 P1
+
   M66 P0 L0
   o110 if [#5399 EQ 1]
     (abort, probe: probe is already touching, move it clear first)

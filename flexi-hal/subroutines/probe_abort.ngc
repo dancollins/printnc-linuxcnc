@@ -9,6 +9,8 @@
 
 o<probe_abort> sub
 
+  o<probe_disarm> call
+
   #<a> = #<_probe_err_axis>
   #<d> = #<_probe_err_dir>
   o100 if [[#<a> EQ 0] AND [#<d> GT 0]]

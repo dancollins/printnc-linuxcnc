@@ -68,6 +68,7 @@ o<probe_calibrate> sub
   #3001 = #<new_x>
   #3002 = #<new_y>
   G10 L1 P99 R[[#<new_x> + #<new_y>] / 4]
+  o<probe_disarm> call
   M72
 
   (DEBUG, probe_calibrate: stylus X %.4f#<old_x> to %.4f#<new_x>, Y %.4f#<old_y> to %.4f#<new_y>; pin measured X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>)

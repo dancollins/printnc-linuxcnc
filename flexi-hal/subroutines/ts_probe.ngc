@@ -5,10 +5,11 @@
 ;   o<ts_probe> call [probe]
 ;   (result in #<_value>, machine coordinates)
 ;
-; probe = 1 when touching off the probe (T99, from probe_ts_ref): the probe
-; is left out of the probe signal while it's on the toolsetter, so this
-; measures the toolsetter's trip point, as it does for cutting tools, not
-; the probe stylus's (which may trip first). Otherwise both stay in.
+; The probe isn't armed here (see remora-flexi.hal), so this always
+; measures the toolsetter's trip point, the probe's own included.
+; probe = 1 when touching off the probe (T99, from probe_ts_ref): it also
+; checks the probe itself triggered at the toolsetter contact, proving it's
+; connected and working, and stops if it didn't.
 ;
 ; Goes to machine Z max first, then over the toolsetter, blows it clean with
 ; the airblast (AUX1 on motion.digital-out-00), and probes down no lower than
@@ -33,13 +34,6 @@ o<ts_probe> sub
 
   G53 G0 Z0                                                   ; up to Z max
   G53 G0 X#<_ini[TOOLSENSOR]X> Y#<_ini[TOOLSENSOR]Y>          ; over the toolsetter
-
-  ; Touching off the probe: measure the toolsetter's own trip point, with
-  ; the probe left out of the probe signal (see remora-flexi.hal) until
-  ; ts_probe_end puts it back.
-  o105 if [#1 EQ 1]
-    M64 P1
-  o105 endif
 
   ; Airblast (AUX1). M64/M65 switch straight away; the M66 before each
   ; waits for the moves before it to finish, so the air is on for the dwell
@@ -82,6 +76,7 @@ o<ts_probe> sub
   o140 if [#<touches> LT 1]
     #<touches> = 1
   o140 endif
+  #<probe_seen> = 0
   #<attempt> = 1
   o200 do
     #<sum> = 0
@@ -105,6 +100,12 @@ o<ts_probe> sub
         (abort, ts_probe: no contact on the measuring touch)
       o130 endif
       #<c> = [#5063 + #<off>]       ; #5063 is in current coordinates
+      o175 if [#1 EQ 1]
+        M66 P1 L0                ; the probe itself, at the toolsetter contact
+        o176 if [#5399 EQ 1]
+          #<probe_seen> = 1
+        o176 endif
+      o175 endif
 
       o<probe_axis_lift> call [2] [-1]
       o150 if [#<_probe_err> NE 0]
@@ -141,6 +142,13 @@ o<ts_probe> sub
   o230 endif
 
   #<trip> = [#<sum> / #<touches>]
+
+  o240 if [[#1 EQ 1] AND [#<probe_seen> EQ 0]]
+    G53 G0 Z0
+    o<ts_probe_end> call
+    M72
+    (abort, ts_probe: the probe did not trigger on the toolsetter - check it is plugged in and working)
+  o240 endif
 
   G53 G0 Z0
   o<ts_probe_end> call

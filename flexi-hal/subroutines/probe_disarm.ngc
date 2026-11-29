@@ -1,0 +1,17 @@
+; probe_disarm - take the probe out of motion's probe signal again
+; (motion.digital-out-01 off, see remora-flexi.hal). probe_guard arms it at
+; the start of a 3D probing routine; the routine calls this when it's done,
+; and probe_abort when it stops. Not meant to be called on its own.
+;
+;   o<probe_disarm> call
+;
+; M65 switches straight away, so the M66 first waits for the moves before
+; it to finish: the probe stays armed until the last move is done.
+
+o<probe_disarm> sub
+
+  M66 P0 L0            ; wait for the moves before this to finish
+  M65 P1
+
+o<probe_disarm> endsub
+M2

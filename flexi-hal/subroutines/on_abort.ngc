@@ -1,7 +1,7 @@
 o<on_abort> sub
 
-; Put the probe back in the probe signal (ts_probe's toolsetter-only mode,
-; motion.digital-out-01), however a touch-off was stopped.
+; Disarm the probe (motion.digital-out-01, see remora-flexi.hal), however a
+; probing routine was stopped.
 M65 P1
 
 o100 if [#1 eq 5]

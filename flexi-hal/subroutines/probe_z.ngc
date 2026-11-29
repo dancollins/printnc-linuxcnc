@@ -42,6 +42,7 @@ o<probe_z> sub
     (DEBUG, probe_z: surface at Z%.3f#<_probe_z>)
   o120 endif
 
+  o<probe_disarm> call
   M72
 
 o<probe_z> endsub

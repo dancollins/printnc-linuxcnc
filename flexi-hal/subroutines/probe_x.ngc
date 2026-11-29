@@ -48,6 +48,7 @@ o<probe_x> sub
     (DEBUG, probe_x: face at X%.3f#<_probe_x>)
   o120 endif
 
+  o<probe_disarm> call
   M72
 
 o<probe_x> endsub

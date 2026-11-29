@@ -50,6 +50,7 @@ o<probe_boss> sub
     (DEBUG, probe_boss: centre X%.3f#<_probe_x> Y%.3f#<_probe_y>, size X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>)
   o140 endif
 
+  o<probe_disarm> call
   M72
 
 o<probe_boss> endsub

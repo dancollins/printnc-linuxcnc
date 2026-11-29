@@ -7,3 +7,6 @@ NOMATCH abort
 MAXPROBE 10
 MAXFEED 1000
 COUNT 4 STRAIGHT_PROBE
+# armed once before probing, disarmed once at the end
+COUNT 1 SET_AUX_OUTPUT_BIT\(1\)
+COUNT 1 CLEAR_AUX_OUTPUT_BIT\(1\)

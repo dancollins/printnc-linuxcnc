@@ -88,6 +88,16 @@ and every routine leaves G90/G91 and the feed as it found them.
 - **Corners** are numbered clockwise seen from above with the front (-Y)
   towards you: 0 front-left, 1 back-left, 2 back-right, 3 front-right. For
   an inside corner that's the corner of the open space the probe is in.
+- **The probe is only armed while probing.** The probe (on `PROBE`) and
+  the toolsetter (on `B_LIMIT`, LIMIT4 on the board) have their own
+  inputs. Motion's probe signal is the toolsetter, plus the probe only while
+  a probing routine has armed it. Each routine first checks the probe reads
+  clear (an unplugged probe reads like a touching one, so this catches
+  that), arms it, and disarms it when it's done or stops. Tool touch-offs,
+  the probe's own in `M6 T99` included, always measure the toolsetter;
+  `M6 T99` also checks the probe is clear before going down and triggers
+  at the toolsetter, so loading the probe proves it's connected and
+  working. An unplugged probe doesn't affect cutting-tool touch-offs.
 
 Settings are in the `[PROBE]` section of `remora-flexi.ini`.
 

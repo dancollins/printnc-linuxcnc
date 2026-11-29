@@ -68,6 +68,7 @@ o<probe_slot> sub
     o150 endif
   o130 endif
 
+  o<probe_disarm> call
   M72
 
 o<probe_slot> endsub

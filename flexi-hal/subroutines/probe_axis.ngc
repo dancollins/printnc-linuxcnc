@@ -8,8 +8,8 @@
 ;   seek     how far to search (0 or left out = [PROBE]MAX_SEEK)
 ;   touches  slow measuring touches (0 or left out = [PROBE]TOUCHES)
 ;
-; Returns the contact position (current work coordinates; the median of
-; the measuring touches) in #<_value>, with the probe lifted clear of the
+; Returns the contact position (current work coordinates; the mean of the
+; measuring touches) in #<_value>, with the probe lifted clear of the
 ; surface. With more than one touch, the spread (largest minus smallest)
 ; must be within [PROBE]MAX_SPREAD; if not, it measures again once.
 ; #<_probe_err> is 0 on success, otherwise:
@@ -53,12 +53,10 @@ o<probe_axis> sub
   o120 endif
 
   ; Measuring touches, kept in #4101... At most two attempts at a set
-  ; within MAX_SPREAD. Touches are limited to 20.
-  o115 if [#<touches> GT 20]
-    #<touches> = 20
-  o115 endif
+  ; within MAX_SPREAD.
   #<attempt> = 1
   o200 do
+    #<sum> = 0
     #<lo> = 1000000
     #<hi> = -1000000
     #<t> = 0
@@ -68,7 +66,7 @@ o<probe_axis> sub
         o<probe_axis> return [0]
       o220 endif
       #<c> = #<_value>
-      #[4101 + #<t>] = #<c>
+      #<sum> = [#<sum> + #<c>]
       o230 if [#<c> LT #<lo>]
         #<lo> = #<c>
       o230 endif
@@ -91,26 +89,5 @@ o<probe_axis> sub
     o<probe_axis> return [0]
   o260 endif
 
-  ; The median of the touches: one stray reading (a chip, a bump) can't
-  ; move it. Insertion sort, then the middle value, or the mean of the
-  ; middle two for an even number.
-  #<i> = 1
-  o300 while [#<i> LT #<touches>]
-    #<key> = #[4101 + #<i>]
-    #<j> = [#<i> - 1]
-    o310 while [[#<j> GE 0] AND [#[4101 + #<j>] GT #<key>]]
-      #[4102 + #<j>] = #[4101 + #<j>]
-      #<j> = [#<j> - 1]
-    o310 endwhile
-    #[4102 + #<j>] = #<key>
-    #<i> = [#<i> + 1]
-  o300 endwhile
-  #<mid> = FIX[#<touches> / 2]
-  o320 if [[#<touches> MOD 2] EQ 1]
-    #<median> = #[4101 + #<mid>]
-  o320 else
-    #<median> = [[#[4100 + #<mid>] + #[4101 + #<mid>]] / 2]
-  o320 endif
-
-o<probe_axis> endsub [#<median>]
+o<probe_axis> endsub [#<sum> / #<touches>]
 M2

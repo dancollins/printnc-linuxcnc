@@ -3,9 +3,8 @@
 ;
 ;   o<probe_axis_touch> call [axis] [dir]
 ;
-; Optional #<_sim_jitter> (mm) is added to the second of every three touches
-; after a fast touch (one stray reading per set of 3, and per retry), to test
-; the median and the spread check.
+; Optional #<_sim_jitter> (mm) is added to every second touch's reading, to
+; test the spread check.
 
 o<probe_axis_touch> sub
 
@@ -19,8 +18,11 @@ o<probe_axis_touch> sub
   o<fake_probe_move> call [#1] [#<c> - #2 * #<_ini[PROBE]BACKOFF>] [-1]
 
   o110 if [EXISTS[#<_sim_jitter>]]
+    o120 if [EXISTS[#<_fake_touch_n>] EQ 0]
+      #<_fake_touch_n> = 0
+    o120 endif
     #<_fake_touch_n> = [#<_fake_touch_n> + 1]
-    o130 if [[#<_fake_touch_n> MOD 3] EQ 2]
+    o130 if [[#<_fake_touch_n> MOD 2] EQ 0]
       #<c> = [#<c> + #<_sim_jitter>]
     o130 endif
   o110 endif

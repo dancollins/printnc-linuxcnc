@@ -12,7 +12,6 @@
 
 o<probe_axis_seek> sub
 
-  #<_fake_touch_n> = 0   ; touches since this fast touch (fake probe_axis_touch)
   o<fake_contact> call [#1] [#2] [#3]
   #<c> = #<_value>
   o<fake_probe_move> call [#1] [#<c>] [#<_ini[PROBE]FAST_FEED>]

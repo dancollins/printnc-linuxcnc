@@ -92,12 +92,13 @@ and every routine leaves G90/G91 and the feed as it found them.
   the toolsetter (on `B_LIMIT`, LIMIT4 on the board) have their own
   inputs. Motion's probe signal is the toolsetter, plus the probe only while
   a probing routine has armed it. Each routine first checks the probe reads
-  clear (an unplugged probe reads like a touching one, so this catches
-  that), arms it, and disarms it when it's done or stops. Tool touch-offs,
-  the probe's own in `M6 T99` included, always measure the toolsetter;
-  `M6 T99` also checks the probe is clear before going down and triggers
-  at the toolsetter, so loading the probe proves it's connected and
-  working. An unplugged probe doesn't affect cutting-tool touch-offs.
+  clear, arms it, and disarms it when it's done or stops. Tool touch-offs,
+  the probe's own in `M6 T99` included, always measure the toolsetter.
+  An unplugged probe reads the same as one at rest, so it's caught when
+  the probe is loaded: `M6 T99` checks the probe triggered at some point on
+  the toolsetter (a latch in HAL) and stops if it didn't. So load the probe
+  with `M6 T99`, not just `M61 Q99`, when you want that check. An unplugged
+  probe doesn't affect cutting-tool touch-offs.
 
 Settings are in the `[PROBE]` section of `remora-flexi.ini`.
 

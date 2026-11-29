@@ -151,8 +151,11 @@
 
 # Probe and toolsetter
 	# The 3D probe is on PROBE and the toolsetter on B_LIMIT (LIMIT4 on the
-	# board). Both read TRUE at rest and FALSE on contact, so the inverted
-	# pins are used. Each is on its own digital input so G-code can read it:
+	# board). On their own inputs they read opposite ways (measured): PROBE
+	# is FALSE at rest and TRUE on contact (and FALSE unplugged, so being
+	# unplugged can't be detected at rest), B_LIMIT is TRUE at rest and FALSE
+	# on contact, so its inverted pin is used. Each is on its own digital
+	# input so G-code can read it:
 	# M66 P1 the probe, M66 P2 the toolsetter. (HALT is the toolsetter's
 	# overtravel, in the e-stop chain.)
 	# Motion's probe signal, through the release filter below, is the
@@ -166,7 +169,15 @@
 	addf probe_gate servo-thread 2
 	addf probe_or servo-thread 3
 	net probe-armed motion.digital-out-01 => probe_gate.in1
-	net probe-stylus flexi.input.PROBE.not => probe_gate.in0 motion.digital-in-01
+	net probe-stylus flexi.input.PROBE => probe_gate.in0 motion.digital-in-01 probe_seen_latch.set
+	# Probe trip latch, for M6 T99: ts_probe clears it (pulse on
+	# motion.digital-out-02) before touching the probe off, then checks it
+	# (motion.digital-in-03, M66 P3) to prove the probe triggered at some
+	# point on the toolsetter, so it's connected and working.
+	loadrt flipflop names=probe_seen_latch
+	addf probe_seen_latch servo-thread
+	net probe-seen-reset motion.digital-out-02 => probe_seen_latch.reset
+	net probe-seen probe_seen_latch.out => motion.digital-in-03
 	net probe-stylus-gated probe_gate.out => probe_or.in0
 	net toolsetter flexi.input.B_LIMIT.not => probe_or.in1 motion.digital-in-02
 	net probe_raw probe_or.out => probe_debounce.in probe_hold.in0

@@ -17,11 +17,11 @@ o<probe_guard> sub
     (abort, probe: load the probe first with M6 T99)
   o100 endif
 
-  ; The probe on its own input must read clear. An unplugged probe reads
-  ; the same as a touching one, so this also checks it's connected.
+  ; The probe on its own input must read clear. (An unplugged probe also
+  ; reads clear; M6 T99 checks the probe triggers on the toolsetter.)
   M66 P1 L0
   o105 if [#5399 EQ 1]
-    (abort, probe: the probe reads as touching - is it plugged in and clear of everything?)
+    (abort, probe: the probe reads as touching - move it clear first)
   o105 endif
 
   ; Arm it: add it to motion's probe signal (see remora-flexi.hal). The

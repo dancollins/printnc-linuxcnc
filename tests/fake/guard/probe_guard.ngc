@@ -13,7 +13,7 @@ o<probe_guard> sub
   ; armed (added to the probe signal) for the routine.
   M66 P1 L0
   o105 if [#5399 EQ 1]
-    (abort, probe: the probe reads as touching - is it plugged in and clear of everything?)
+    (abort, probe: the probe reads as touching - move it clear first)
   o105 endif
   M64 P1
 

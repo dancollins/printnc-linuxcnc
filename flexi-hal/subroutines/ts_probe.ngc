@@ -8,8 +8,9 @@
 ; The probe isn't armed here (see remora-flexi.hal), so this always
 ; measures the toolsetter's trip point, the probe's own included.
 ; probe = 1 when touching off the probe (T99, from probe_ts_ref): it also
-; checks the probe itself triggered at the toolsetter contact, proving it's
-; connected and working, and stops if it didn't.
+; checks the probe itself triggered at some point while on the toolsetter
+; (a latch in HAL, see remora-flexi.hal), proving it's connected and
+; working, and stops if it didn't.
 ;
 ; Goes to machine Z max first, then over the toolsetter, blows it clean with
 ; the airblast (AUX1 on motion.digital-out-00), and probes down no lower than
@@ -40,6 +41,14 @@ o<ts_probe> sub
   ; over the toolsetter. (M62/M63 wait for the next move instead, so both
   ; landed as the probing move started and it barely clicked.)
   o<ts_blast> call
+
+  ; Touching off the probe: clear its trip latch (a pulse on
+  ; motion.digital-out-02, held by the dwell) before going down.
+  o105 if [#1 EQ 1]
+    M64 P2
+    G4 P0.05
+    M65 P2
+  o105 endif
 
   ; Probing happens in the current coordinates, so convert the machine Z
   ; limit using the offset between machine and current Z (TLO, G5x, G92).
@@ -76,7 +85,6 @@ o<ts_probe> sub
   o140 if [#<touches> LT 1]
     #<touches> = 1
   o140 endif
-  #<probe_seen> = 0
   #<attempt> = 1
   o200 do
     #<sum> = 0
@@ -100,12 +108,6 @@ o<ts_probe> sub
         (abort, ts_probe: no contact on the measuring touch)
       o130 endif
       #<c> = [#5063 + #<off>]       ; #5063 is in current coordinates
-      o175 if [#1 EQ 1]
-        M66 P1 L0                ; the probe itself, at the toolsetter contact
-        o176 if [#5399 EQ 1]
-          #<probe_seen> = 1
-        o176 endif
-      o175 endif
 
       o<probe_axis_lift> call [2] [-1]
       o150 if [#<_probe_err> NE 0]
@@ -143,7 +145,14 @@ o<ts_probe> sub
 
   #<trip> = [#<sum> / #<touches>]
 
-  o240 if [[#1 EQ 1] AND [#<probe_seen> EQ 0]]
+  ; Touching off the probe: it must have tripped at some point on the
+  ; toolsetter (its latch, motion.digital-in-03).
+  #<probe_seen> = 1
+  o235 if [#1 EQ 1]
+    M66 P3 L0
+    #<probe_seen> = #5399
+  o235 endif
+  o240 if [[#1 EQ 1] AND [#<probe_seen> NE 1]]
     G53 G0 Z0
     o<ts_probe_end> call
     M72

@@ -21,12 +21,12 @@ o<probe_ts_ref> sub
     (abort, probe_ts_ref: load the probe first with M6 T99)
   o100 endif
 
-  ; The probe on its own input must read clear before going down: an
-  ; unplugged probe reads like a touching one. ts_probe then checks it
-  ; triggers at the toolsetter contact.
+  ; The probe on its own input must read clear before going down.
+  ; ts_probe then checks it triggered on the toolsetter (an unplugged probe
+  ; reads clear, so that's where it's caught).
   M66 P1 L0
   o110 if [#5399 EQ 1]
-    (abort, probe_ts_ref: the probe reads as touching - is it plugged in and clear?)
+    (abort, probe_ts_ref: the probe reads as touching - move it clear first)
   o110 endif
   o<ts_probe> call [1]
   #3000 = #<_value>

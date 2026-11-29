@@ -16,8 +16,8 @@ MATCH DWELL\(1\.0000\)
 MATCH CLEAR_AUX_OUTPUT_BIT\(0\)
 # the air goes off before the probing move, not with it
 NOMATCH SET_MOTION_OUTPUT_BIT|CLEAR_MOTION_OUTPUT_BIT
-# a cutting tool is touched off with the probe and toolsetter both in
-NOMATCH SET_AUX_OUTPUT_BIT\(1\)
+# a cutting tool never arms the probe or uses its trip latch
+NOMATCH SET_AUX_OUTPUT_BIT\((1|2)\)
 MATCH STRAIGHT_PROBE\(-335\.0100, -23\.1100, -100\.0000,
 MATCH STRAIGHT_TRAVERSE\(-335\.0100, -23\.1100, 0\.0000,
 MATCH no contact down to Z_LIMIT

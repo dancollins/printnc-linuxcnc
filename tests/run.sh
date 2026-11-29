@@ -122,6 +122,9 @@ run_case() {  # run_case NAME
   grep -q '^FAKE guard' "$exp" && ! grep -q '^FAKE probe' "$exp" && sub="$FAKE/guard:$sub"
   make_ini "$sub"
   cp "$CFG/tool.tbl" "$CFG/linuxcnc.var" "$WORK/"
+  # Tests set their own stylus size (#<_sim_dia> etc.), so start without the
+  # machine's stylus calibration (#3001 / #3002).
+  sed -i -E 's/^(300[12])[[:space:]].*/\1\t0.000000/' "$WORK/linuxcnc.var"
   (cd "$WORK" && rs274 -i sim.ini -t tool.tbl -v linuxcnc.var -g "$CASES/$name.ngc") > "$out" 2>&1
 
   while IFS= read -r line || [ -n "$line" ]; do

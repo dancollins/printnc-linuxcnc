@@ -1,0 +1,6 @@
+FAKE probe
+MATCH probe_corner_in: corner at X65\.000 Y43\.000
+COUNT 3 SET_G5X_OFFSET\(1,
+NOMATCH abort
+MAXPROBE 10
+MAXFEED 1000

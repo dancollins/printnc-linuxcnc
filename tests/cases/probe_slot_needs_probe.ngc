@@ -1,0 +1,4 @@
+; probe_slot refuses to run unless the probe (T99) is loaded
+G21 G90
+o<probe_slot> call [0] [20]
+M2

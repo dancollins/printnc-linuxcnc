@@ -1,0 +1,14 @@
+; probe_web along X on a 50 mm wide block (X10..60): finds the centre (X35)
+; and sets X0 there; Y and Z are left alone.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 1
+#<_sim_x0> = 10
+#<_sim_x1> = 60
+#<_sim_y0> = 0
+#<_sim_y1> = 30
+#<_sim_top> = 10
+G0 X37 Y15 Z13
+o<probe_web> call [0] [50]
+M2

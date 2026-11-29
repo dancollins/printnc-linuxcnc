@@ -1,0 +1,6 @@
+FAKE probe
+MATCH SET_G5X_OFFSET\(1, 35\.0000, 0\.0000, 0\.0000,
+MATCH probe_web: X0 set at the centre, was X35\.000; width 50\.000
+NOMATCH abort
+MAXPROBE 10
+MAXFEED 1000

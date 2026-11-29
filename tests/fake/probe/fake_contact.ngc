@@ -20,6 +20,7 @@
 ;             (optional, default 0)
 ;   2  hole    centre #<_sim_cx>, #<_sim_cy>, diameter #<_sim_d> (through)
 ;   3  pin     centre #<_sim_cx>, #<_sim_cy>, diameter #<_sim_d>, top #<_sim_top>
+;   4  pocket  #<_sim_x0>..#<_sim_x1>, #<_sim_y0>..#<_sim_y1> (probed from inside)
 ;
 ; Optional runout: the ball sits #<_sim_runout> mm off the spindle axis,
 ; towards #<_sim_runout_dir> degrees (counterclockwise from +X) at spindle
@@ -163,6 +164,31 @@ o<fake_contact> sub
         #<c> = [#<cc> - #<dir> * SQRT[#<k>]]
       o233 endif
     o230 endif
+
+  o200 elseif [#<_sim_part> EQ 4]
+    ; Pocket: probing from inside, the ball centre stops r short of a wall
+    ; (straight walls, square corners).
+    o240 if [#<axis> NE 2]
+      o241 if [#<axis> EQ 0]
+        #<lo> = #<_sim_x0>
+        #<hi> = #<_sim_x1>
+        #<ulo> = #<_sim_y0>
+        #<uhi> = #<_sim_y1>
+      o241 else
+        #<lo> = #<_sim_y0>
+        #<hi> = #<_sim_y1>
+        #<ulo> = #<_sim_x0>
+        #<uhi> = #<_sim_x1>
+      o241 endif
+      o242 if [[#<u> GT #<ulo>] AND [#<u> LT #<uhi>]]
+        #<hit> = 1
+        o243 if [#<dir> GT 0]
+          #<c> = [#<hi> - #<r>]
+        o243 else
+          #<c> = [#<lo> + #<r>]
+        o243 endif
+      o242 endif
+    o240 endif
   o200 endif
 
   ; Only a contact ahead of the probe and within seek counts.

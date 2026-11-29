@@ -1,0 +1,82 @@
+; probe_web - find the centre of a web (the stock between two outside faces)
+; along one axis and set X0 or Y0 there.
+;
+;   o<probe_web> call [axis] [width] [depth] [report]
+;
+;   axis    0: faces square to X (centre in X); 1: faces square to Y
+;   width   required: the web's width along that axis, roughly (mm)
+;   depth   how far below the top to probe the faces (0 or left out = 3 mm)
+;   report  0 or left out: set X0 (or Y0) of the active work offset at the
+;           centre; 1: only report it
+;
+; For stock width in a vise, a rib, the middle of a bar. Start with the
+; probe (T99) loaded, above the web, roughly centred, a few mm above the top
+; (no more than [PROBE]MAX_SEEK). It probes the top, then at
+; [PROBE]CLEARANCE above it steps out past each face, down, and probes back
+; in, and ends above the centre. The centre and width (before any zeroing)
+; are left in #<_probe_x> or #<_probe_y> and #<_probe_size_x> or
+; #<_probe_size_y>, the top in #<_probe_z>. Modal state is restored on every
+; way out.
+
+o<probe_web> sub
+
+  #<OUT> = 5           ; beyond the expected face; must clear the start's
+                       ; centring error plus the stylus radius
+
+  #<axis>  = #1
+  #<width> = #2
+  #<depth> = #3
+  o100 if [[#<axis> NE 0] AND [#<axis> NE 1]]
+    (abort, probe_web: axis must be 0 for faces square to X or 1 for faces square to Y)
+  o100 endif
+  o110 if [#<width> LE 0]
+    (abort, probe_web: give the web's width, e.g. o<probe_web> call [0] [50])
+  o110 endif
+  o120 if [#<depth> LE 0]
+    #<depth> = 3
+  o120 endif
+
+  o<probe_guard> call
+
+  M70                  ; save modal state; every exit below restores it (M72)
+  G21 G90 G94
+
+  o<probe_axis> call [2] [-1]
+  o130 if [#<_probe_err> NE 0]
+    M72
+    o<probe_abort> call
+  o130 endif
+  #<_probe_z> = #<_value>
+  G0 Z[#<_probe_z> + #<_ini[PROBE]CLEARANCE>]   ; known height from here on
+
+  o<probe_faces> call [#<axis>] [#<width> / 2 + #<OUT>] [#<_ini[PROBE]CLEARANCE> + #<depth>]
+  o140 if [#<_probe_err> NE 0]
+    M72
+    o<probe_abort> call
+  o140 endif
+  #<centre> = #<_value>
+
+  o150 if [#<axis> EQ 0]
+    #<_probe_x> = #<centre>
+    #<_probe_size_x> = #<_probe_span>
+    o160 if [#4 EQ 0]
+      G10 L20 P0 X[#<_x> - #<centre>]
+      (DEBUG, probe_web: X0 set at the centre, was X%.3f#<centre>; width %.3f#<_probe_span>)
+    o160 else
+      (DEBUG, probe_web: centre X%.3f#<centre>, width %.3f#<_probe_span>)
+    o160 endif
+  o150 else
+    #<_probe_y> = #<centre>
+    #<_probe_size_y> = #<_probe_span>
+    o170 if [#4 EQ 0]
+      G10 L20 P0 Y[#<_y> - #<centre>]
+      (DEBUG, probe_web: Y0 set at the centre, was Y%.3f#<centre>; width %.3f#<_probe_span>)
+    o170 else
+      (DEBUG, probe_web: centre Y%.3f#<centre>, width %.3f#<_probe_span>)
+    o170 endif
+  o150 endif
+
+  M72
+
+o<probe_web> endsub
+M2

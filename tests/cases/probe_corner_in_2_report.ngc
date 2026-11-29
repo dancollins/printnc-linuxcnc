@@ -1,0 +1,14 @@
+; probe_corner_in 2 (back-right) in a pocket X5..65 Y3..43, report only:
+; corner at (65, 43).
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 4
+#<_sim_x0> = 5
+#<_sim_x1> = 65
+#<_sim_y0> = 3
+#<_sim_y1> = 43
+#<_sim_top> = 10
+G0 X62.5 Y41 Z-5
+o<probe_corner_in> call [2] [0] [1]
+M2

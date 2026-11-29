@@ -1,0 +1,14 @@
+; probe_web along Y on a 20 mm wide block (Y5..25), report only: centre
+; Y15, width 20.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 1
+#<_sim_x0> = 0
+#<_sim_x1> = 50
+#<_sim_y0> = 5
+#<_sim_y1> = 25
+#<_sim_top> = 10
+G0 X20 Y16 Z13
+o<probe_web> call [1] [20] [0] [1]
+M2

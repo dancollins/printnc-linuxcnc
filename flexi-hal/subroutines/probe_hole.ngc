@@ -1,9 +1,12 @@
-; probe_hole - find the centre of a hole and set X0 Y0 there.
+; probe_hole - find the centre of a hole or a rectangular pocket and set
+; X0 Y0 there.
 ;
-;   o<probe_hole> call [seek] [report]
+;   o<probe_hole> call [size_x] [size_y] [report]
 ;
-;   seek    how far to search from the centre in each direction
-;           (0 or left out = [PROBE]MAX_SEEK); a bit over half the diameter
+;   size_x  the hole's size in X, roughly (mm; its diameter if round). It
+;           searches size/2 + OUT from the start each way. 0 or left out:
+;           search [PROBE]MAX_SEEK.
+;   size_y  its size in Y (0 or left out = size_x)
 ;   report  0 or left out: set X0 Y0 of the active work offset at the centre
 ;           (Z isn't changed); 1: only report it
 ;
@@ -16,41 +19,53 @@
 
 o<probe_hole> sub
 
-  #<seek> = #1
+  #<OUT> = 5           ; searched beyond the expected wall
+
+  #<sx> = #1
+  #<sy> = #2
+  o100 if [#<sy> LE 0]
+    #<sy> = #<sx>
+  o100 endif
+  #<seek_x> = 0        ; 0 = [PROBE]MAX_SEEK
+  #<seek_y> = 0
+  o105 if [#<sx> GT 0]
+    #<seek_x> = [#<sx> / 2 + #<OUT>]
+    #<seek_y> = [#<sy> / 2 + #<OUT>]
+  o105 endif
 
   o<probe_guard> call
 
   M70                  ; save modal state; every exit below restores it (M72)
   G21 G90 G94
 
-  o<probe_bore> call [0] [#<seek>]
-  o100 if [#<_probe_err> NE 0]
-    M72
-    o<probe_abort> call
-  o100 endif
-
-  o<probe_bore> call [1] [#<seek>]
+  o<probe_bore> call [0] [#<seek_x>]
   o110 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call
   o110 endif
-  #<_probe_y> = #<_value>
-  #<_probe_size_y> = #<_probe_span>
 
-  o<probe_bore> call [0] [#<seek>]
+  o<probe_bore> call [1] [#<seek_y>]
   o120 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call
   o120 endif
+  #<_probe_y> = #<_value>
+  #<_probe_size_y> = #<_probe_span>
+
+  o<probe_bore> call [0] [#<seek_x>]
+  o130 if [#<_probe_err> NE 0]
+    M72
+    o<probe_abort> call
+  o130 endif
   #<_probe_x> = #<_value>
   #<_probe_size_x> = #<_probe_span>
 
-  o130 if [#2 EQ 0]
+  o140 if [#3 EQ 0]
     G10 L20 P0 X[#<_x> - #<_probe_x>] Y[#<_y> - #<_probe_y>]
-    (DEBUG, probe_hole: X0 Y0 set at the centre, was X#<_probe_x> Y#<_probe_y>; size X#<_probe_size_x> Y#<_probe_size_y>)
-  o130 else
-    (DEBUG, probe_hole: centre X#<_probe_x> Y#<_probe_y>, size X#<_probe_size_x> Y#<_probe_size_y>)
-  o130 endif
+    (DEBUG, probe_hole: X0 Y0 set at the centre, was X%.3f#<_probe_x> Y%.3f#<_probe_y>; size X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>)
+  o140 else
+    (DEBUG, probe_hole: centre X%.3f#<_probe_x> Y%.3f#<_probe_y>, size X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>)
+  o140 endif
 
   M72
 

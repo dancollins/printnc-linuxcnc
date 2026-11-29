@@ -1,0 +1,14 @@
+; probe_hole in a 60 x 20 rectangular pocket centred at (30, 10), started off
+; centre: sizes set the search in each axis; finds the centre and both sizes.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 4
+#<_sim_x0> = 0
+#<_sim_x1> = 60
+#<_sim_y0> = 0
+#<_sim_y1> = 20
+#<_sim_top> = 10
+G0 X32 Y11 Z-5
+o<probe_hole> call [60] [20] [1]
+M2

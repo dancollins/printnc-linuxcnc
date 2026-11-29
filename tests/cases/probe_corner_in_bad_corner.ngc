@@ -1,0 +1,4 @@
+; probe_corner_in rejects a corner number outside 0-3
+G21 G90
+o<probe_corner_in> call [4]
+M2

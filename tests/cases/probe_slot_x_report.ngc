@@ -1,0 +1,14 @@
+; probe_slot along X in a 20 mm slot (X10..30), report only: centre X20,
+; width 20.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 4
+#<_sim_x0> = 10
+#<_sim_x1> = 30
+#<_sim_y0> = -50
+#<_sim_y1> = 50
+#<_sim_top> = 10
+G0 X21 Y0 Z-5
+o<probe_slot> call [0] [20] [1]
+M2

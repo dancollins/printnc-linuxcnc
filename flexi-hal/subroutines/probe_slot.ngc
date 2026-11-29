@@ -1,0 +1,69 @@
+; probe_slot - find the centre of a slot (the gap between two inside walls)
+; along one axis and set X0 or Y0 there.
+;
+;   o<probe_slot> call [axis] [width] [report]
+;
+;   axis    0: walls square to X (centre in X); 1: walls square to Y
+;   width   the slot's width along that axis, roughly (mm). It searches
+;           width/2 + OUT from the start each way. 0 or left out: search
+;           [PROBE]MAX_SEEK.
+;   report  0 or left out: set X0 (or Y0) of the active work offset at the
+;           centre; 1: only report it
+;
+; For a slot, a gap between two fixture faces or vise jaws. Start with the
+; probe (T99) loaded, inside the slot at the depth to probe at, roughly
+; centred. It probes both walls and ends over the centre. The centre and
+; width (before any zeroing) are left in #<_probe_x> or #<_probe_y> and
+; #<_probe_size_x> or #<_probe_size_y>. Modal state is restored on every
+; way out.
+
+o<probe_slot> sub
+
+  #<OUT> = 5           ; searched beyond the expected wall
+
+  #<axis>  = #1
+  #<width> = #2
+  o100 if [[#<axis> NE 0] AND [#<axis> NE 1]]
+    (abort, probe_slot: axis must be 0 for walls square to X or 1 for walls square to Y)
+  o100 endif
+  #<seek> = 0          ; 0 = [PROBE]MAX_SEEK
+  o110 if [#<width> GT 0]
+    #<seek> = [#<width> / 2 + #<OUT>]
+  o110 endif
+
+  o<probe_guard> call
+
+  M70                  ; save modal state; every exit below restores it (M72)
+  G21 G90 G94
+
+  o<probe_bore> call [#<axis>] [#<seek>]
+  o120 if [#<_probe_err> NE 0]
+    M72
+    o<probe_abort> call
+  o120 endif
+  #<centre> = #<_value>
+
+  o130 if [#<axis> EQ 0]
+    #<_probe_x> = #<centre>
+    #<_probe_size_x> = #<_probe_span>
+    o140 if [#3 EQ 0]
+      G10 L20 P0 X[#<_x> - #<centre>]
+      (DEBUG, probe_slot: X0 set at the centre, was X%.3f#<centre>; width %.3f#<_probe_span>)
+    o140 else
+      (DEBUG, probe_slot: centre X%.3f#<centre>, width %.3f#<_probe_span>)
+    o140 endif
+  o130 else
+    #<_probe_y> = #<centre>
+    #<_probe_size_y> = #<_probe_span>
+    o150 if [#3 EQ 0]
+      G10 L20 P0 Y[#<_y> - #<centre>]
+      (DEBUG, probe_slot: Y0 set at the centre, was Y%.3f#<centre>; width %.3f#<_probe_span>)
+    o150 else
+      (DEBUG, probe_slot: centre Y%.3f#<centre>, width %.3f#<_probe_span>)
+    o150 endif
+  o130 endif
+
+  M72
+
+o<probe_slot> endsub
+M2

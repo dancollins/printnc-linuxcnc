@@ -1,0 +1,4 @@
+; probe_web needs axis 0 or 1
+G21 G90
+o<probe_web> call [2] [20]
+M2

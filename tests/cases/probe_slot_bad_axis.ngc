@@ -1,0 +1,4 @@
+; probe_slot needs axis 0 or 1
+G21 G90
+o<probe_slot> call [3] [20]
+M2

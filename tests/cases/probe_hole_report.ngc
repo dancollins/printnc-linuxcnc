@@ -8,5 +8,5 @@ G21 G90 G10 L2 P1 X0 Y0 Z0
 #<_sim_cy> = 15
 #<_sim_d> = 12
 G0 X22 Y12 Z-5
-o<probe_hole> call [0] [1]
+o<probe_hole> call [0] [0] [1]
 M2

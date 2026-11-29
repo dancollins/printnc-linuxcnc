@@ -1,0 +1,6 @@
+FAKE probe
+MATCH probe_slot: centre X20\.000, width 20\.000
+COUNT 3 SET_G5X_OFFSET\(1,
+NOMATCH abort
+MAXPROBE 15
+MAXFEED 1000

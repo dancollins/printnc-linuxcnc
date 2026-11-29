@@ -7,7 +7,9 @@
 ;
 ; Goes to machine Z max first, then over the toolsetter, blows it clean with
 ; the airblast (AUX1 on motion.digital-out-00), and probes down no lower than
-; [TOOLSENSOR]Z_LIMIT. Ends back at machine Z max. Settings are in the
+; [TOOLSENSOR]Z_LIMIT. After that first touch it backs off, blasts again
+; (clearing anything the tool brought down), then makes the slow measuring
+; touch. Ends back at machine Z max. Settings are in the
 ; [TOOLSENSOR] section of the ini. Modal state is restored on every exit.
 
 o<ts_probe> sub
@@ -43,6 +45,13 @@ o<ts_probe> sub
   o110 endif
 
   G91 G0 Z#<_ini[TOOLSENSOR]BACKOFF>
+
+  ; Blast again with the tool just above the toolsetter, to clear anything
+  ; the first touch brought down (chips on a hairy tool) before measuring.
+  M62 P0
+  G4 P#<_ini[TOOLSENSOR]BLAST_TIME>
+  M63 P0
+
   M66 P0 L0
   o120 if [#5399 EQ 1]
     G90 G53 G0 Z0

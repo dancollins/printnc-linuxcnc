@@ -1,0 +1,15 @@
+; One stray reading in each set of 3 measuring touches (0.008 mm, within
+; MAX_SPREAD): the median ignores it, so the 8 mm pin measures exactly 8
+; and the stylus diameters don't change.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 3
+#<_sim_cx> = 20
+#<_sim_cy> = 15
+#<_sim_d> = 8
+#<_sim_top> = 10
+#<_sim_jitter> = 0.008
+G0 X20.5 Y14.5 Z13
+o<probe_calibrate> call [8]
+M2

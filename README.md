@@ -100,8 +100,9 @@ is re-dialled; load the probe the same way round each time.
 
 Each probed surface gets a fast touch and then one slow measuring touch
 (`[PROBE]TOUCHES`). `probe_calibrate` and `probe_runout` take 3 measuring
-touches on their full-diameter passes, average them, and measure again once
-(then stop) if they disagree by more than `[PROBE]MAX_SPREAD` (0.01 mm).
+touches on their full-diameter passes and use the median, so one stray
+reading can't move the result, and measure again once (then stop) if they
+disagree by more than `[PROBE]MAX_SPREAD` (0.01 mm).
 
 The macros are built from smaller routines: `probe_axis` (one probing
 move), `probe_edge` (step out, down, probe a face, return), and helpers for

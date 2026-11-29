@@ -17,12 +17,14 @@ in that repo for building and flashing.
 
 Tool changes are manual. `M6 Tn` stops the spindle and coolant (waiting for
 spin-down only if the spindle was running), goes up to machine Z max and
-over to the change position, and shows the "insert tool" prompt. After you
-swap the tool and confirm, it blows the toolsetter clean, touches the new
-tool off on it (blasting again between the first touch and the measuring
-one), applies its length (`G43`), and goes back to Z max over work X0 Y0.
-The program carries on from there; LinuxCNC waits for the spindle to reach speed
-after `M3` before the first cutting move.
+over to the change position, and pauses with "insert T<n>, then press
+resume" (an `M0`, like `probe_runout`'s prompts). Swap the tool and press
+resume (Axis's resume, or a cycle start button), and it blows the
+toolsetter clean, touches the new tool off on it (blasting again between
+the first touch and the measuring one), applies its length (`G43`), and
+goes back to Z max over work X0 Y0. The program carries on from there;
+LinuxCNC waits for the spindle to reach speed after `M3` before the first
+cutting move.
 
 For the probe (`M6 T99`) it measures the probe's reference instead, and
 stays at Z max over the toolsetter so you can jog it to the stock.

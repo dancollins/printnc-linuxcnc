@@ -144,12 +144,10 @@
 # Toolsetter airblast on AUX1, switched from G-code with M62/M63 P0 (or M64/M65 P0)
 	net airblast motion.digital-out-00 => flexi.output.AUX1
 
-# Tool change: manual, with Axis's prompt. M6 is remapped (see the ini) and
-# its routine calls the built-in M6, which waits for the prompt's confirm.
-# No tool changer, so tool-prepare is looped straight back.
+# Tool change: manual. M6 is remapped (see the ini); its routine pauses (M0)
+# with an "insert tool" message, so resume (or a cycle start button)
+# continues, then calls the built-in M6 to record the new tool. No tool
+# changer, so tool-change and tool-prepare are looped straight back.
 
-	loadusr -W hal_manualtoolchange
-	net tool-change iocontrol.0.tool-change => hal_manualtoolchange.change
-	net tool-changed iocontrol.0.tool-changed <= hal_manualtoolchange.changed
-	net tool-number iocontrol.0.tool-prep-number => hal_manualtoolchange.number
+	net tool-change-loopback iocontrol.0.tool-change => iocontrol.0.tool-changed
 	net tool-prepare-loopback iocontrol.0.tool-prepare => iocontrol.0.tool-prepared

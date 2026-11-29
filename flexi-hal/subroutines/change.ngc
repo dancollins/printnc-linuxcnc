@@ -5,8 +5,9 @@
 ; 1. Spindle and coolant off (waiting for spin-down only if the spindle was
 ;    running), up to machine Z max, over to the change position
 ;    ([CHANGE_POSITION] in the ini).
-; 2. The built-in M6 shows the "insert tool" prompt; swap the tool and
-;    confirm.
+; 2. It pauses (M0) with "insert T<n>, then press resume"; swap the tool
+;    and press resume (Axis's resume, or a cycle start button). The built-in
+;    M6 then records the new tool (HAL acknowledges it straight away).
 ; 3. Measure the new tool on the toolsetter (tool_touchoff) and apply its
 ;    length. For T99 (the probe, the reference tool) measure it with
 ;    probe_ts_ref instead, which stores a new reference. T0 clears the tool
@@ -39,7 +40,9 @@ o<change> sub
   G53 G0 Z0
   G53 G0 X#<_ini[CHANGE_POSITION]X> Y#<_ini[CHANGE_POSITION]Y>
 
-  M6                   ; built-in change: manual tool change prompt
+  (DEBUG, M6: insert T%d[#<selected_tool>], then press resume)
+  M0                   ; wait for the tool to be swapped
+  M6                   ; built-in change: records the new tool
 
   o110 if [#<selected_tool> EQ 99]
     ; The probe is the reference tool (length 0) and its height is set fresh

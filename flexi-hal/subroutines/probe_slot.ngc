@@ -3,7 +3,8 @@
 ;
 ;   o<probe_slot> call [axis] [width] [report]
 ;
-;   axis    0: walls square to X (centre in X); 1: walls square to Y
+;   axis    0: centre in X (between the left and right walls);
+;           1: centre in Y (between the front and back walls)
 ;   width   the slot's width along that axis, roughly (mm). It searches
 ;           width/2 + OUT from the start each way. 0 or left out: search
 ;           [PROBE]MAX_SEEK.
@@ -24,7 +25,7 @@ o<probe_slot> sub
   #<axis>  = #1
   #<width> = #2
   o100 if [[#<axis> NE 0] AND [#<axis> NE 1]]
-    (abort, probe_slot: axis must be 0 for walls square to X or 1 for walls square to Y)
+    (abort, probe_slot: axis must be 0 to centre in X or 1 to centre in Y)
   o100 endif
   #<seek> = 0          ; 0 = [PROBE]MAX_SEEK
   o110 if [#<width> GT 0]

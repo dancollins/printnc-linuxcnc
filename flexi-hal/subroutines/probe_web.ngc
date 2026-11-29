@@ -3,7 +3,8 @@
 ;
 ;   o<probe_web> call [axis] [width] [depth] [report]
 ;
-;   axis    0: faces square to X (centre in X); 1: faces square to Y
+;   axis    0: centre in X (between the left and right faces);
+;           1: centre in Y (between the front and back faces)
 ;   width   required: the web's width along that axis, roughly (mm)
 ;   depth   how far below the top to probe the faces (0 or left out = 3 mm)
 ;   report  0 or left out: set X0 (or Y0) of the active work offset at the
@@ -27,7 +28,7 @@ o<probe_web> sub
   #<width> = #2
   #<depth> = #3
   o100 if [[#<axis> NE 0] AND [#<axis> NE 1]]
-    (abort, probe_web: axis must be 0 for faces square to X or 1 for faces square to Y)
+    (abort, probe_web: axis must be 0 to centre in X or 1 to centre in Y)
   o100 endif
   o110 if [#<width> LE 0]
     (abort, probe_web: give the web's width, e.g. o<probe_web> call [0] [50])

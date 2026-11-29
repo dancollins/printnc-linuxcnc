@@ -1,2 +1,2 @@
-MATCH axis must be 0 for faces square to X
+MATCH axis must be 0 to centre in X
 NOMATCH STRAIGHT_(TRAVERSE|FEED|PROBE)

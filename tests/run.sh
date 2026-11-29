@@ -72,7 +72,14 @@ subroutine_names() {
   return $bad
 }
 
+comment_parens() {
+  # A G-code comment ends at the first ")", so "(" inside one (as in a
+  # message) breaks the line. Flag any comment that opens another "(".
+  ! grep -n '([^)]*(' "$CFG"/subroutines/*.ngc
+}
+
 check "linuxcnc.var format" var_file_format
+check "no ( inside comments" comment_parens
 check "subroutine file names" subroutine_names
 
 # ---------------------------------------------------------------- interpreter tests

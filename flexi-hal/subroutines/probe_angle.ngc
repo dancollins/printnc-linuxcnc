@@ -4,8 +4,10 @@
 ;
 ;   o<probe_angle> call [axis] [step_out] [step_down] [spacing] [points] [report]
 ;
-;   axis       0: a face square to X (probed in X, points spaced along Y)
-;              1: a face square to Y (probed in Y, points spaced along X)
+;   axis       0: a face running along Y, i.e. a left or right side
+;                 (probed in X, points spaced along Y)
+;              1: a face running along X, i.e. the front or back
+;                 (probed in Y, points spaced along X)
 ;   step_out   required, as probe_x / probe_y: signed, the side of the
 ;              face you're on (+5 for a face on the + side of the stock)
 ;   step_down  mm below the start Z to probe at (0 = at the start Z)
@@ -39,7 +41,7 @@ o<probe_angle> sub
   #<spacing> = #4
   #<n>       = #5
   o100 if [[#<axis> NE 0] AND [#<axis> NE 1]]
-    (abort, probe_angle: axis must be 0 for a face square to X or 1 for a face square to Y)
+    (abort, probe_angle: axis must be 0 for a face along Y, a left or right side, or 1 for a face along X, the front or back)
   o100 endif
   o110 if [#<out> EQ 0]
     (abort, probe_angle: give step_out, e.g. o<probe_angle> call [1] [-5] [3] [40])

@@ -7,10 +7,12 @@
 ;
 ; Goes to machine Z max first, then over the toolsetter, blows it clean with
 ; the airblast (AUX1 on motion.digital-out-00), and probes down no lower than
-; [TOOLSENSOR]Z_LIMIT. After that first touch it backs off, blasts again
-; (clearing anything the tool brought down), then makes the slow measuring
-; touch. Ends back at machine Z max. Settings are in the
-; [TOOLSENSOR] section of the ini. Modal state is restored on every exit.
+; [TOOLSENSOR]Z_LIMIT. After that first touch it lifts off, blasts again
+; (clearing anything the tool brought down), then makes [TOOLSENSOR]TOUCHES
+; slow measuring touches and returns their mean. Lift-offs and the spread
+; limit use the [PROBE] settings. Ends back at machine Z max. Settings are
+; in the [TOOLSENSOR] section of the ini. Modal state is restored on every
+; exit.
 
 o<ts_probe> sub
 
@@ -44,29 +46,85 @@ o<ts_probe> sub
     (abort, ts_probe: no contact down to Z_LIMIT, is the tool too short or missing?)
   o110 endif
 
-  G91 G0 Z#<_ini[TOOLSENSOR]BACKOFF>
+  ; Lift off as the probe routines do (G38.5 until the switch releases, then
+  ; a protected move clear), so a switch that flickers as it lets go can't
+  ; trip "probe tripped during non-probe move".
+  #<_probe_err> = 0
+  o<probe_axis_lift> call [2] [-1]
+  o115 if [#<_probe_err> NE 0]
+    G53 G0 Z0
+    M72
+    (abort, ts_probe: toolsetter didn't release after the first touch)
+  o115 endif
 
   ; Blast again with the tool just above the toolsetter, to clear anything
   ; the first touch brought down (chips on a hairy tool) before measuring.
   o<ts_blast> call
 
-  M66 P0 L0
-  o120 if [#5399 EQ 1]
-    G90 G53 G0 Z0
+  ; Measuring touches ([TOOLSENSOR]TOUCHES), each followed by a lift-off.
+  ; The mean is used; if they spread more than [PROBE]MAX_SPREAD it measures
+  ; again once, then stops.
+  #<touches> = #<_ini[TOOLSENSOR]TOUCHES>
+  o140 if [#<touches> LT 1]
+    #<touches> = 1
+  o140 endif
+  #<attempt> = 1
+  o200 do
+    #<sum> = 0
+    #<lo> = 1000000
+    #<hi> = -1000000
+    #<t> = 0
+    o210 while [#<t> LT #<touches>]
+      M66 P0 L0
+      o120 if [#5399 EQ 1]
+        G53 G0 Z0
+        M72
+        (abort, ts_probe: toolsetter still triggered after backing off)
+      o120 endif
+
+      G38.3 Z[#<_z> - #<_ini[PROBE]BACKOFF> - #<_ini[PROBE]RELEASE>] F#<_ini[TOOLSENSOR]SLOW_FEED>
+      o130 if [#5070 EQ 0]
+        G53 G0 Z0
+        M72
+        (abort, ts_probe: no contact on the measuring touch)
+      o130 endif
+      #<c> = [#5063 + #<off>]       ; #5063 is in current coordinates
+
+      o<probe_axis_lift> call [2] [-1]
+      o150 if [#<_probe_err> NE 0]
+        G53 G0 Z0
+        M72
+        (abort, ts_probe: toolsetter didn't release after a measuring touch)
+      o150 endif
+
+      #<sum> = [#<sum> + #<c>]
+      o160 if [#<c> LT #<lo>]
+        #<lo> = #<c>
+      o160 endif
+      o170 if [#<c> GT #<hi>]
+        #<hi> = #<c>
+      o170 endif
+      #<t> = [#<t> + 1]
+    o210 endwhile
+
+    #<spread> = [#<hi> - #<lo>]
+    #<ok> = [#<spread> LE [#<_ini[PROBE]MAX_SPREAD> + 0.0001]]
+    o220 if [[#<ok> EQ 0] AND [#<attempt> EQ 1]]
+      (DEBUG, ts_probe: touches spread #<spread> mm, measuring again)
+    o220 endif
+    #<attempt> = [#<attempt> + 1]
+  o200 while [[#<ok> EQ 0] AND [#<attempt> LE 2]]
+
+  o230 if [#<ok> EQ 0]
+    G53 G0 Z0
     M72
-    (abort, ts_probe: toolsetter still triggered after backing off)
-  o120 endif
+    (DEBUG, ts_probe: touches spread #<spread> mm)
+    (abort, ts_probe: measuring touches spread more than [PROBE]MAX_SPREAD, twice)
+  o230 endif
 
-  G38.3 Z-[#<_ini[TOOLSENSOR]BACKOFF> * 2] F#<_ini[TOOLSENSOR]SLOW_FEED>
-  o130 if [#5070 EQ 0]
-    G90 G53 G0 Z0
-    M72
-    (abort, ts_probe: no contact on the measuring probe)
-  o130 endif
+  #<trip> = [#<sum> / #<touches>]
 
-  #<trip> = [#5063 + #<off>]       ; #5063 is in current coordinates
-
-  G90 G53 G0 Z0
+  G53 G0 Z0
   M72
 
 o<ts_probe> endsub [#<trip>]

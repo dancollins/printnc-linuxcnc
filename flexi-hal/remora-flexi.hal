@@ -149,21 +149,29 @@
 	net flood flexi.output.COOLANT <= iocontrol.0.coolant-flood
 	net mist flexi.output.MIST <= iocontrol.0.coolant-mist
 
-# Probe
-	# PROBE reads TRUE at rest and FALSE on contact, so motion gets the inverted pin
-	net probe_raw flexi.input.PROBE.not => probe_debounce.in probe_hold.in0
+# Probe and toolsetter
+	# The 3D probe is on PROBE and the toolsetter on B_LIMIT (LIMIT4 on the
+	# board). Both read TRUE at rest and FALSE on contact, so the inverted
+	# pins are used. Motion sees either one (probe OR toolsetter), through
+	# the release filter below; each is also on its own digital input so
+	# G-code can tell them apart: M66 P1 the probe, M66 P2 the toolsetter.
+	# (HALT is the toolsetter's overtravel, in the e-stop chain.)
+	loadrt or2 names=probe_or,probe_hold
+	addf probe_or servo-thread 2
+	net probe-stylus flexi.input.PROBE.not => probe_or.in0 motion.digital-in-01
+	net toolsetter flexi.input.B_LIMIT.not => probe_or.in1 motion.digital-in-02
+	net probe_raw probe_or.out => probe_debounce.in probe_hold.in0
 	# Release is filtered, contact isn't: probe_input = raw OR debounced.
 	# A touch passes straight through in the same servo cycle (no delay on
 	# any measurement). On release, the debounced copy (an up/down counter
 	# over delay servo cycles, 1 ms each) holds it until the contact has
 	# stayed open, so a stylus resting on its trip point after a slow probe
 	# (flickering with vibration or a settling motor step, seen at 19 and
-	# 30 ms) still reads touching, and the lift-off uses G38.5. Both run right
-	# after flexi.read.
+	# 30 ms) still reads touching, and the lift-off uses G38.5. They run right
+	# after flexi.read and probe_or.
 	loadrt dbounce names=probe_debounce
-	loadrt or2 names=probe_hold
-	addf probe_debounce servo-thread 2
-	addf probe_hold servo-thread 3
+	addf probe_debounce servo-thread 3
+	addf probe_hold servo-thread 4
 	setp probe_debounce.delay 50
 	net probe_held probe_debounce.out => probe_hold.in1
 	net probe_input probe_hold.out => motion.probe-input

@@ -1,7 +1,6 @@
-; ts_probe_end - make sure the probe is disarmed (motion.digital-out-01 off,
-; see remora-flexi.hal) as ts_probe finishes. ts_probe never arms it, so
-; this only guards against one left armed. Used by ts_probe on every way
-; out; not meant to be called on its own.
+; ts_probe_end - select the toolsetter again (motion.digital-out-01 off,
+; see remora-flexi.hal) after ts_probe's probe check tap, and on every way
+; out of ts_probe. Not meant to be called on its own.
 ;
 ;   o<ts_probe_end> call
 ;

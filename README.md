@@ -88,17 +88,19 @@ and every routine leaves G90/G91 and the feed as it found them.
 - **Corners** are numbered clockwise seen from above with the front (-Y)
   towards you: 0 front-left, 1 back-left, 2 back-right, 3 front-right. For
   an inside corner that's the corner of the open space the probe is in.
-- **The probe is only armed while probing.** The probe (on `PROBE`) and
-  the toolsetter (on `B_LIMIT`, LIMIT4 on the board) have their own
-  inputs. Motion's probe signal is the toolsetter, plus the probe only while
-  a probing routine has armed it. Each routine first checks the probe reads
-  clear, arms it, and disarms it when it's done or stops. Tool touch-offs,
-  the probe's own in `M6 T99` included, always measure the toolsetter.
-  An unplugged probe reads the same as one at rest, so it's caught when
-  the probe is loaded: `M6 T99` checks the probe triggered at some point on
-  the toolsetter (a latch in HAL) and stops if it didn't. So load the probe
-  with `M6 T99`, not just `M61 Q99`, when you want that check. An unplugged
-  probe doesn't affect cutting-tool touch-offs.
+- **Probe or toolsetter, never both.** The probe (on `PROBE`) and the
+  toolsetter (on `B_LIMIT`, LIMIT4 on the board) have their own inputs,
+  and motion's probe signal is one or the other: the toolsetter normally,
+  the probe while a probing routine has selected it. Each routine first
+  checks the probe reads clear, selects it, and selects the toolsetter
+  again when it's done or stops. Tool touch-offs, the probe's own in
+  `M6 T99` included, measure the toolsetter. An unplugged probe reads the
+  same as one at rest, so `M6 T99` ends with a slow tap on the toolsetter
+  using the probe alone, which must trip the probe within
+  `[TOOLSENSOR]PROBE_CHECK` (1 mm) past the toolsetter's trip point; it
+  stops if it doesn't. Load the probe with `M6 T99`, not just `M61 Q99`,
+  when you want that check. An unplugged probe doesn't affect cutting-tool
+  touch-offs.
 
 Settings are in the `[PROBE]` section of `remora-flexi.ini`.
 

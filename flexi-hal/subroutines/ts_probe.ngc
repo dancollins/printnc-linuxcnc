@@ -5,12 +5,12 @@
 ;   o<ts_probe> call [probe]
 ;   (result in #<_value>, machine coordinates)
 ;
-; The probe isn't armed here (see remora-flexi.hal), so this always
-; measures the toolsetter's trip point, the probe's own included.
-; probe = 1 when touching off the probe (T99, from probe_ts_ref): it also
-; checks the probe itself triggered at some point while on the toolsetter
-; (a latch in HAL, see remora-flexi.hal), proving it's connected and
-; working, and stops if it didn't.
+; The toolsetter is selected for the measurement (see remora-flexi.hal),
+; so this measures the toolsetter's trip point, the probe's own included.
+; probe = 1 when touching off the probe (T99, from probe_ts_ref): after
+; measuring, it selects the probe for one more slow tap on the toolsetter,
+; which must trip the probe within [TOOLSENSOR]PROBE_CHECK past the
+; toolsetter's trip point, proving the probe is connected and working.
 ;
 ; Goes to machine Z max first, then over the toolsetter, blows it clean with
 ; the airblast (AUX1 on motion.digital-out-00), and probes down no lower than
@@ -41,14 +41,6 @@ o<ts_probe> sub
   ; over the toolsetter. (M62/M63 wait for the next move instead, so both
   ; landed as the probing move started and it barely clicked.)
   o<ts_blast> call
-
-  ; Touching off the probe: clear its trip latch (a pulse on
-  ; motion.digital-out-02, held by the dwell) before going down.
-  o105 if [#1 EQ 1]
-    M64 P2
-    G4 P0.05
-    M65 P2
-  o105 endif
 
   ; Probing happens in the current coordinates, so convert the machine Z
   ; limit using the offset between machine and current Z (TLO, G5x, G92).
@@ -145,18 +137,33 @@ o<ts_probe> sub
 
   #<trip> = [#<sum> / #<touches>]
 
-  ; Touching off the probe: it must have tripped at some point on the
-  ; toolsetter (its latch, motion.digital-in-03).
-  #<probe_seen> = 1
-  o235 if [#1 EQ 1]
-    M66 P3 L0
-    #<probe_seen> = #5399
-  o235 endif
-  o240 if [[#1 EQ 1] AND [#<probe_seen> NE 1]]
-    G53 G0 Z0
-    o<ts_probe_end> call
-    M72
-    (abort, ts_probe: the probe did not trigger on the toolsetter - check it is plugged in and working)
+  ; Touching off the probe: the toolsetter measurement is done; now a
+  ; final tap with the probe selected (see remora-flexi.hal) proves the
+  ; probe triggers. The tool is just above the toolsetter, which has let go.
+  ; With the toolsetter deselected only the probe can stop this move, so it
+  ; searches no further than [TOOLSENSOR]PROBE_CHECK past the toolsetter's
+  ; trip point, short of its overtravel switch.
+  o240 if [#1 EQ 1]
+    M66 P0 L0                  ; wait for the lift-off to finish
+    M66 P1 L0
+    o245 if [#5399 EQ 1]
+      G53 G0 Z0
+      o<ts_probe_end> call
+      M72
+      (abort, ts_probe: the probe reads as touching before its check tap)
+    o245 endif
+    M64 P1                     ; select the probe
+    G38.3 Z[#<trip> - #<off> - #<_ini[TOOLSENSOR]PROBE_CHECK>] F#<_ini[TOOLSENSOR]SLOW_FEED>
+    #<tripped> = #5070
+    o250 if [#<tripped> EQ 1]
+      o<probe_axis_lift> call [2] [-1]
+    o250 endif
+    o<ts_probe_end> call       ; select the toolsetter again
+    o255 if [#<tripped> EQ 0]
+      G53 G0 Z0
+      M72
+      (abort, ts_probe: the probe did not trigger on the toolsetter - check it is plugged in and working)
+    o255 endif
   o240 endif
 
   G53 G0 Z0

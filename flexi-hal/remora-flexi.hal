@@ -5,7 +5,7 @@
 
 	loadrt flexi PRU_base_freq=120000
 	loadrt estop_latch names=estop_latch
-	loadrt and2 names=estop_ok_and,spindle_on_gate,spindle_fwd_gate,spindle_rev_gate,probe_spin,probe_gate
+	loadrt and2 names=estop_ok_and,spindle_on_gate,spindle_fwd_gate,spindle_rev_gate,probe_spin,probe_gate,ts_gate
 
 
 # add the remora and motion functions to threads
@@ -38,7 +38,7 @@
 # If the probe has been taken out by hand, tell LinuxCNC with M61 Q0 G49.
 	loadrt conv_s32_float names=tool_number_f
 	loadrt wcomp names=probe_loaded
-	loadrt not names=probe_not_loaded
+	loadrt not names=probe_not_loaded,probe_unselected
 	loadrt message names=probe_spin_msg messages="Spindle start refused: the probe T99 is loaded. Unload it with M6 or with M61 Q0 G49 if it is already out"
 	addf tool_number_f servo-thread
 	addf probe_loaded servo-thread
@@ -158,28 +158,25 @@
 	# input so G-code can read it:
 	# M66 P1 the probe, M66 P2 the toolsetter. (HALT is the toolsetter's
 	# overtravel, in the e-stop chain.)
-	# Motion's probe signal, through the release filter below, is the
-	# toolsetter, plus the probe only while it's armed: motion.digital-out-01
-	# (M64 P1). The 3D probing routines arm it (probe_guard, after checking
-	# it's plugged in and clear) and disarm it when they finish
-	# (probe_disarm), and on_abort disarms it. So tool touch-offs, the probe's
-	# own included, measure the toolsetter alone, and an unplugged probe
-	# (which reads like a touching one) only matters when probing with it.
+	# Motion's probe signal, through the release filter below, is one or the
+	# other, selected by motion.digital-out-01: the toolsetter normally, the
+	# probe while it's selected (M64 P1). The 3D probing routines select it
+	# (probe_guard, after checking it reads clear) and select the toolsetter
+	# again when they finish (probe_disarm); on_abort does too. Tool
+	# touch-offs, the probe's own included, use the toolsetter, and the
+	# probe's touch-off then selects the probe for a final tap on the
+	# toolsetter to prove it's connected and working (ts_probe).
 	loadrt or2 names=probe_or,probe_hold
-	addf probe_gate servo-thread 2
-	addf probe_or servo-thread 3
-	net probe-armed motion.digital-out-01 => probe_gate.in1
-	net probe-stylus flexi.input.PROBE => probe_gate.in0 motion.digital-in-01 probe_seen_latch.set
-	# Probe trip latch, for M6 T99: ts_probe clears it (pulse on
-	# motion.digital-out-02) before touching the probe off, then checks it
-	# (motion.digital-in-03, M66 P3) to prove the probe triggered at some
-	# point on the toolsetter, so it's connected and working.
-	loadrt flipflop names=probe_seen_latch
-	addf probe_seen_latch servo-thread
-	net probe-seen-reset motion.digital-out-02 => probe_seen_latch.reset
-	net probe-seen probe_seen_latch.out => motion.digital-in-03
+	addf probe_unselected servo-thread 2
+	addf probe_gate servo-thread 3
+	addf ts_gate servo-thread 4
+	addf probe_or servo-thread 5
+	net probe-select motion.digital-out-01 => probe_gate.in1 probe_unselected.in
+	net probe-unselected probe_unselected.out => ts_gate.in1
+	net probe-stylus flexi.input.PROBE => probe_gate.in0 motion.digital-in-01
+	net toolsetter flexi.input.B_LIMIT.not => ts_gate.in0 motion.digital-in-02
 	net probe-stylus-gated probe_gate.out => probe_or.in0
-	net toolsetter flexi.input.B_LIMIT.not => probe_or.in1 motion.digital-in-02
+	net toolsetter-gated ts_gate.out => probe_or.in1
 	net probe_raw probe_or.out => probe_debounce.in probe_hold.in0
 	# Release is filtered, contact isn't: probe_input = raw OR debounced.
 	# A touch passes straight through in the same servo cycle (no delay on
@@ -188,10 +185,10 @@
 	# stayed open, so a stylus resting on its trip point after a slow probe
 	# (flickering with vibration or a settling motor step, seen at 19 and
 	# 30 ms) still reads touching, and the lift-off uses G38.5. They run right
-	# after flexi.read and the gate and OR above.
+	# after flexi.read and the selection above.
 	loadrt dbounce names=probe_debounce
-	addf probe_debounce servo-thread 4
-	addf probe_hold servo-thread 5
+	addf probe_debounce servo-thread 6
+	addf probe_hold servo-thread 7
 	setp probe_debounce.delay 50
 	net probe_held probe_debounce.out => probe_hold.in1
 	net probe_input probe_hold.out => motion.probe-input

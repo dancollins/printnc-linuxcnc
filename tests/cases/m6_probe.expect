@@ -6,15 +6,11 @@ MATCH START_CHANGE
 MATCH CHANGE_TOOL\(
 MATCH STRAIGHT_TRAVERSE\(-335\.0100, -23\.1100, 0\.0000,
 # touching off the probe measures the toolsetter's trip point: the probe is
-# never armed (digital-out-01) for it
+# only selected (digital-out-01) for the check tap after a measurement, so
+# not when the first touch already finds nothing
 NOMATCH SET_AUX_OUTPUT_BIT\(1\)
 MATCH SET_AUX_OUTPUT_BIT\(0\)
 MATCH CLEAR_AUX_OUTPUT_BIT\(0\)
-# the probe's trip latch is cleared (a pulse on digital-out-02) before going
-# down, so ts_probe can check the probe triggered on the toolsetter
-MATCH SET_AUX_OUTPUT_BIT\(2\)
-MATCH DWELL\(0\.0500\)
-MATCH CLEAR_AUX_OUTPUT_BIT\(2\)
 MATCH STRAIGHT_PROBE\(-335\.0100, -23\.1100, -100\.0000,
 MATCH no contact down to Z_LIMIT
 NOMATCH T99 is the probe

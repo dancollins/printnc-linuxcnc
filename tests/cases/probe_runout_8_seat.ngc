@@ -1,0 +1,17 @@
+; probe_runout with 8 angles: ball 0.1 mm off towards 30 deg and a probe
+; seat pattern of 0.025 mm. Separates them: runout exactly X0.0866 Y0.05,
+; seat pattern 0.025.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 3
+#<_sim_cx> = 20
+#<_sim_cy> = 15
+#<_sim_d> = 8
+#<_sim_top> = 10
+#<_sim_runout> = 0.1
+#<_sim_runout_dir> = 30
+#<_sim_seat> = 0.025
+G0 X20.5 Y14.5 Z13
+o<probe_runout> call [8] [8]
+M2

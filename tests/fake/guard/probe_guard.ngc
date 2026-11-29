@@ -2,8 +2,9 @@
 ;
 ; rs274 doesn't track the loaded tool, so #5400 is never 99 and the real
 ; probe_guard (flexi-hal/subroutines) would stop every probing test. This
-; one skips that check and takes the stylus diameter from #<_sim_dia>, which
-; the test sets, instead of T99's tool table entry. The real guard's
+; one skips that check, and takes the stylus diameter from #<_sim_dia>
+; (set by the test) instead of T99's tool table entry. Like the real one, it
+; uses #3001 / #3002 for X / Y when they're set (by probe_calibrate). The real guard's
 ; refusal is tested by the *_needs_probe cases.
 
 o<probe_guard> sub
@@ -14,6 +15,14 @@ o<probe_guard> sub
   o110 endif
 
   #<_probe_dia> = #<_sim_dia>
+  #<_probe_dx> = #<_sim_dia>
+  #<_probe_dy> = #<_sim_dia>
+  o120 if [#3001 GT 0]
+    #<_probe_dx> = #3001
+  o120 endif
+  o130 if [#3002 GT 0]
+    #<_probe_dy> = #3002
+  o130 endif
 
 o<probe_guard> endsub
 M2

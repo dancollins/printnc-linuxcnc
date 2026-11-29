@@ -1,59 +1,75 @@
 ; probe_calibrate - measure the stylus's effective diameter on a pin of known
-; size and store it as T99's diameter in the tool table.
+; size, separately for probing along X and along Y, and store them.
 ;
-;   o<probe_calibrate> call [pin_dia] [depth]
+;   o<probe_calibrate> call [pin_dia] [depth] [touches]
 ;
 ;   pin_dia  required: the pin's measured diameter (mm). For a shoulder bolt,
 ;            measure the shoulder and give that, not the nominal size.
 ;   depth    how far below the pin's top to probe (0 or left out = 3 mm)
+;   touches  measuring touches on each face (0 or left out =
+;            [PROBE]CAL_TOUCHES)
 ;
 ; Hold the pin upright (in the vise, say). Start with the probe (T99)
-; loaded, above the pin, roughly centred, a few mm above its top. It
-; measures the pin like probe_boss (without changing any offsets) and
-; corrects T99's diameter by the difference between the measured and the
-; real size, averaged over X and Y. A second run should then measure pin_dia.
+; loaded the way you normally load it, above the pin, roughly centred, a
+; few mm above its top. It measures the pin like probe_boss (without
+; changing any offsets) and corrects each diameter by the difference
+; between the measured and the real size:
+;   #3001  probing along X
+;   #3002  probing along Y
+; Separate diameters take out direction-dependent differences, from the
+; probe's trip force and from the machine, at the orientation it was loaded
+; in. T99's D in the tool table is set to their average. A second run
+; should then measure pin_dia in both X and Y.
 ;
-; The tool table is saved straight away, and M6 T99 only re-measures the
-; probe's length, so this holds until the stylus is re-dialled.
+; #3001 / #3002 are listed in linuxcnc.var, so LinuxCNC keeps them, and
+; M6 T99 only re-measures the probe's length, so this holds until the
+; stylus is re-dialled.
 
 o<probe_calibrate> sub
 
   #<pin> = #1
   #<depth> = #2
+  #<touches> = #3
   o100 if [#<pin> LE 0]
     (abort, probe_calibrate: give the pin's measured diameter, e.g. o<probe_calibrate> call [6.012])
   o100 endif
   o110 if [#<depth> LE 0]
     #<depth> = 3
   o110 endif
+  o115 if [#<touches> LE 0]
+    #<touches> = #<_ini[PROBE]CAL_TOUCHES>
+  o115 endif
 
   o<probe_guard> call
 
   M70                  ; save modal state; every exit below restores it (M72)
   G21 G90 G94
 
-  o<probe_boss_measure> call [#<pin>] [#<pin>] [#<depth>]
+  o<probe_boss_measure> call [#<pin>] [#<pin>] [#<depth>] [#<touches>]
   o120 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call
   o120 endif
 
-  #<measured> = [[#<_probe_size_x> + #<_probe_size_y>] / 2]
-  #<old> = #<_probe_dia>
-  #<new> = [#<old> + #<measured> - #<pin>]
+  #<old_x> = #<_probe_dx>
+  #<old_y> = #<_probe_dy>
+  #<new_x> = [#<old_x> + #<_probe_size_x> - #<pin>]
+  #<new_y> = [#<old_y> + #<_probe_size_y> - #<pin>]
 
   ; A big correction means the wrong pin size or a bad measurement, not a
   ; stylus that needs calibrating.
-  o130 if [ABS[#<measured> - #<pin>] GT 0.5]
+  o130 if [[ABS[#<_probe_size_x> - #<pin>] GT 0.5] OR [ABS[#<_probe_size_y> - #<pin>] GT 0.5]]
     M72
     (DEBUG, probe_calibrate: measured X#<_probe_size_x> Y#<_probe_size_y> for a #<pin> pin)
     (abort, probe_calibrate: measured size is more than 0.5 mm off pin_dia, check the pin and pin_dia)
   o130 endif
 
-  G10 L1 P99 R[#<new> / 2]
+  #3001 = #<new_x>
+  #3002 = #<new_y>
+  G10 L1 P99 R[[#<new_x> + #<new_y>] / 4]
   M72
 
-  (DEBUG, probe_calibrate: T99 diameter #<old> to #<new>, pin measured X#<_probe_size_x> Y#<_probe_size_y>)
+  (DEBUG, probe_calibrate: stylus X #<old_x> to #<new_x>, Y #<old_y> to #<new_y>; pin measured X#<_probe_size_x> Y#<_probe_size_y>)
 
 o<probe_calibrate> endsub
 M2

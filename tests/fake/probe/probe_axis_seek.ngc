@@ -1,0 +1,25 @@
+; FAKE probe_axis_seek for the interpreter tests (tests/run.sh, "FAKE
+; probe"). rs274 never trips a probe, so this and the fake probe_axis_touch
+; stand in for the probe itself: they work out where the stylus would touch
+; a virtual part (fake_contact) and make the same moves as the real ones. The
+; real probe_axis, which averages the touches and checks their spread, runs
+; on top of them as it does on the machine.
+;
+;   o<probe_axis_seek> call [axis] [dir] [seek]
+;
+; A probing move at FAST_FEED to the contact (or the end of seek: no
+; contact), then back off BACKOFF. Returns the contact in #<_value>.
+
+o<probe_axis_seek> sub
+
+  o<fake_contact> call [#1] [#2] [#3]
+  #<c> = #<_value>
+  o<fake_probe_move> call [#1] [#<c>] [#<_ini[PROBE]FAST_FEED>]
+  o100 if [#<_fake_hit> EQ 0]
+    #<_probe_err> = 1
+    o<probe_axis_seek> return [0]
+  o100 endif
+  o<fake_probe_move> call [#1] [#<c> - #2 * #<_ini[PROBE]BACKOFF>] [-1]
+
+o<probe_axis_seek> endsub [#<c>]
+M2

@@ -7,8 +7,9 @@
 ; a cutter into the stock, and unless the probe is clear, since a probing
 ; move started while touching is an error that would skip the caller's mode
 ; restore. Runs before the caller's M70, so stopping here leaves the modes
-; as they were. Then sets #<_probe_dia>, the stylus diameter the routines
-; correct for.
+; as they were. Then sets the stylus diameters the routines correct for:
+; #<_probe_dx> and #<_probe_dy> (probing along X and Y) and #<_probe_dia>
+; (T99's D).
 
 o<probe_guard> sub
 
@@ -21,9 +22,19 @@ o<probe_guard> sub
     (abort, probe: probe is already touching, move it clear first)
   o110 endif
 
-  ; Stylus diameter for the X/Y routines' radius correction: T99's D in the
-  ; tool table (probe_calibrate measures it).
+  ; Stylus diameters for the X/Y routines' radius correction, probing
+  ; along X and along Y: #3001 and #3002 (probe_calibrate measures them and
+  ; they're kept in linuxcnc.var), or T99's D in the tool table if they're
+  ; not set.
   #<_probe_dia> = #5410
+  #<_probe_dx> = #5410
+  #<_probe_dy> = #5410
+  o120 if [#3001 GT 0]
+    #<_probe_dx> = #3001
+  o120 endif
+  o130 if [#3002 GT 0]
+    #<_probe_dy> = #3002
+  o130 endif
 
 o<probe_guard> endsub
 M2

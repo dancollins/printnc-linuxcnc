@@ -2,7 +2,12 @@
 ; faces, and X again. Used by probe_boss and probe_calibrate; not meant to be
 ; called on its own.
 ;
-;   o<probe_boss_measure> call [size_x] [size_y] [depth]
+;   o<probe_boss_measure> call [size_x] [size_y] [depth] [touches]
+;
+; touches is the number of measuring touches on each face for the Y pass
+; and the second X pass, the ones whose sizes and centre are used (0 = the
+; default, [PROBE]TOUCHES). The top and the first X pass, which only find
+; the depth and centre the probe for the others, use the default.
 ;
 ; Start above the boss, roughly centred, a few mm above the top (no more
 ; than [PROBE]MAX_SEEK). Faces are probed depth below the top, stepping out
@@ -41,14 +46,14 @@ o<probe_boss_measure> sub
     o<probe_boss_measure> return
   o110 endif
 
-  o<probe_faces> call [1] [#<hy>] [#<down>]
+  o<probe_faces> call [1] [#<hy>] [#<down>] [#4]
   o120 if [#<_probe_err> NE 0]
     o<probe_boss_measure> return
   o120 endif
   #<_probe_y> = #<_value>
   #<_probe_size_y> = #<_probe_span>
 
-  o<probe_faces> call [0] [#<hx>] [#<down>]
+  o<probe_faces> call [0] [#<hx>] [#<down>] [#4]
   o130 if [#<_probe_err> NE 0]
     o<probe_boss_measure> return
   o130 endif

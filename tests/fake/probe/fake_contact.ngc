@@ -1,17 +1,18 @@
-; FAKE probe_axis for the interpreter tests (tests/run.sh, "FAKE probe").
+; fake_contact - the geometry for the FAKE probe (tests/run.sh, "FAKE
+; probe"): where a probing move from here along one axis would touch the
+; virtual part the test set up, and whether it would within seek.
 ;
-; rs274 never trips a probe, so this stands in for the real probe_axis
-; (flexi-hal/subroutines) and works out where the stylus would touch a
-; virtual part set up by the test. Everything that calls probe_axis (the
-; routines' moves, edge maths, centring, offsets, mode restore) then runs
-; for real. The real probe_axis is tested without this, by the no-contact
-; cases.
+;   o<fake_contact> call [axis] [dir] [seek]
 ;
-; Same arguments, results and moves as the real one: a probing move to the
-; contact (or to the end of seek on a miss), back off, measuring move, back
-; off. The stylus is a ball of diameter #<_sim_ball> (the real effective
-; diameter, which can differ from #<_sim_dia>, what the routines think it
-; is). Z contacts are the ball's bottom, X/Y contacts its centre.
+; Returns the machine position where the probe would trip in #<_value>
+; (the end of seek on a miss) and sets #<_fake_hit> to 1 or 0.
+;
+; The stylus is a ball of diameter #<_sim_ball> (the real effective
+; diameter, which can differ from what the routines think it is,
+; #<_sim_dia>), or #<_sim_ball_x> / #<_sim_ball_y> probing along X / Y.
+; Optional #<_sim_seat>: the probe's seat makes it trip that much earlier
+; or later depending on direction, three times per spindle turn. Z contacts
+; are the ball's bottom, X/Y contacts its centre.
 ;
 ; The part, all in current work coordinates (#<_sim_part>):
 ;   1  block   #<_sim_x0>..#<_sim_x1>, #<_sim_y0>..#<_sim_y1>, top #<_sim_top>,
@@ -20,24 +21,33 @@
 ;   2  hole    centre #<_sim_cx>, #<_sim_cy>, diameter #<_sim_d> (through)
 ;   3  pin     centre #<_sim_cx>, #<_sim_cy>, diameter #<_sim_d>, top #<_sim_top>
 ;
-; Optional runout: the ball sits #<_sim_runout> mm off the spindle axis, towards
-; #<_sim_runout_dir> degrees (counterclockwise from +X) at spindle angle 0,
-; and turns clockwise with #<_probe_runout_angle> (set by probe_runout).
+; Optional runout: the ball sits #<_sim_runout> mm off the spindle axis,
+; towards #<_sim_runout_dir> degrees (counterclockwise from +X) at spindle
+; angle 0, and turns clockwise with #<_probe_runout_angle> (set by
+; probe_runout).
 
-o<probe_axis> sub
+o<fake_contact> sub
 
   #<axis> = #1
   #<dir>  = #2
   #<seek> = #3
-  o100 if [#<seek> LE 0]
-    #<seek> = #<_ini[PROBE]MAX_SEEK>
-  o100 endif
-  #<backoff> = #<_ini[PROBE]BACKOFF>
   #<r> = [#<_sim_ball> / 2]
-
-  #<_probe_err> = 0
-  #<_probe_err_axis> = #<axis>
-  #<_probe_err_dir> = #<dir>
+  ; Optional separate effective sizes probing along X and Y
+  o10 if [[#<axis> EQ 0] AND EXISTS[#<_sim_ball_x>]]
+    #<r> = [#<_sim_ball_x> / 2]
+  o10 elseif [[#<axis> EQ 1] AND EXISTS[#<_sim_ball_y>]]
+    #<r> = [#<_sim_ball_y> / 2]
+  o10 endif
+  ; Optional seat pattern: the probe trips #<_sim_seat> mm earlier or later
+  ; depending on the direction relative to the probe, three times per turn.
+  o20 if [[#<axis> NE 2] AND EXISTS[#<_sim_seat>]]
+    #<phi> = [90 * #<axis> + 90 * [1 - #<dir>]]   ; X+ 0, Y+ 90, X- 180, Y- 270
+    #<spin> = 0
+    o21 if [EXISTS[#<_probe_runout_angle>]]
+      #<spin> = #<_probe_runout_angle>
+    o21 endif
+    #<r> = [#<r> + #<_sim_seat> * COS[3 * [#<phi> + #<spin>]]]
+  o20 endif
 
   ; Runout: the ball sits #<_sim_runout> off the spindle axis, towards
   ; #<_sim_runout_dir> degrees at spindle angle 0, and turns clockwise with
@@ -173,14 +183,7 @@ o<probe_axis> sub
   o405 elseif [#<axis> EQ 1]
     #<c> = [#<c> - #<oy>]
   o405 endif
-  o<fake_probe_move> call [#<axis>] [#<c>] [#<_ini[PROBE]FAST_FEED>]
-  o410 if [#<hit> EQ 0]
-    #<_probe_err> = 1
-    o<probe_axis> return [0]
-  o410 endif
-  o<fake_probe_move> call [#<axis>] [#<c> - #<dir> * #<backoff>] [-1]
-  o<fake_probe_move> call [#<axis>] [#<c>] [#<_ini[PROBE]SLOW_FEED>]
-  o<fake_probe_move> call [#<axis>] [#<c> - #<dir> * #<backoff>] [-1]
+  #<_fake_hit> = #<hit>
 
-o<probe_axis> endsub [#<c>]
+o<fake_contact> endsub [#<c>]
 M2

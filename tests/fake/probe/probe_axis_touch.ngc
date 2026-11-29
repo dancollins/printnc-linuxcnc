@@ -1,0 +1,31 @@
+; FAKE probe_axis_touch for the interpreter tests: one slow measuring touch
+; on the virtual part (see the fake probe_axis_seek), then back off.
+;
+;   o<probe_axis_touch> call [axis] [dir]
+;
+; Optional #<_sim_jitter> (mm) is added to every second touch's reading, to
+; test the spread check.
+
+o<probe_axis_touch> sub
+
+  o<fake_contact> call [#1] [#2] [#<_ini[PROBE]BACKOFF> + #<_ini[PROBE]RELEASE>]
+  #<c> = #<_value>
+  o<fake_probe_move> call [#1] [#<c>] [#<_ini[PROBE]SLOW_FEED>]
+  o100 if [#<_fake_hit> EQ 0]
+    #<_probe_err> = 1
+    o<probe_axis_touch> return [0]
+  o100 endif
+  o<fake_probe_move> call [#1] [#<c> - #2 * #<_ini[PROBE]BACKOFF>] [-1]
+
+  o110 if [EXISTS[#<_sim_jitter>]]
+    o120 if [EXISTS[#<_fake_touch_n>] EQ 0]
+      #<_fake_touch_n> = 0
+    o120 endif
+    #<_fake_touch_n> = [#<_fake_touch_n> + 1]
+    o130 if [[#<_fake_touch_n> MOD 2] EQ 0]
+      #<c> = [#<c> + #<_sim_jitter>]
+    o130 endif
+  o110 endif
+
+o<probe_axis_touch> endsub [#<c>]
+M2

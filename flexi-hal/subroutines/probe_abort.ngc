@@ -4,8 +4,8 @@
 ;   M72                    ; caller restores its modes first
 ;   o<probe_abort> call
 ;
-; Reports #<_probe_err>, #<_probe_err_axis> and #<_probe_err_dir> as set by
-; probe_axis.
+; Reports #<_probe_err>, #<_probe_err_axis>, #<_probe_err_dir> and
+; #<_probe_spread> as set by probe_axis.
 
 o<probe_abort> sub
 
@@ -31,6 +31,9 @@ o<probe_abort> sub
     (abort, probe: probe did not release within [PROBE]RELEASE of lifting off)
   o110 elseif [#<_probe_err> EQ 3]
     (abort, probe: probe touching before a probing move)
+  o110 elseif [#<_probe_err> EQ 4]
+    (DEBUG, probe: measuring touches spread #<_probe_spread> mm)
+    (abort, probe: measuring touches spread more than [PROBE]MAX_SPREAD, twice)
   o110 else
     (abort, probe: probing failed)
   o110 endif

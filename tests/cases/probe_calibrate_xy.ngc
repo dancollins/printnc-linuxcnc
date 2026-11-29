@@ -1,0 +1,18 @@
+; probe_calibrate with a probe that trips differently along X (1.9 mm)
+; and Y (1.95 mm) while the tool table says 2: stores X 1.9 (#3001) and
+; Y 1.95 (#3002), and probe_boss then measures the 8 mm pin as 8 both ways.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 3
+#<_sim_cx> = 20
+#<_sim_cy> = 15
+#<_sim_d> = 8
+#<_sim_top> = 10
+#<_sim_ball_x> = 1.9
+#<_sim_ball_y> = 1.95
+G0 X20.5 Y14.5 Z13
+o<probe_calibrate> call [8]
+(DEBUG, stored #3001 #3002)
+o<probe_boss> call [8] [0] [0] [1]
+M2

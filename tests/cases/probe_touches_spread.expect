@@ -1,0 +1,5 @@
+FAKE probe
+MATCH touches spread 0\.020000 mm, measuring again
+MATCH measuring touches spread 0\.020000 mm
+MATCH measuring touches spread more than \[PROBE\]MAX_SPREAD, twice
+NOMATCH stylus X

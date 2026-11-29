@@ -71,8 +71,8 @@ the `[PROBE]` section of `remora-flexi.ini`.
 | `o<probe_angle> call [axis] [step_out] [step_down] [spacing] [points] [report]` | Square up skewed stock: probe several points along one face and rotate the active work offset so the face runs along the axis. `axis` 0 for a face square to X (points along Y), 1 for a face square to Y (points along X). `step_out` and `step_down` as `probe_x`/`probe_y`; `spacing` (required, signed) between points; `points` 2-20 (default 3). Start at the first point as for `probe_x`/`probe_y`. Reports the face's angle, the new rotation, and how straight the face is. See below. |
 | `o<probe_boss> call [size_x] [size_y] [depth] [report]` | Set X0 Y0 at the centre of a round or rectangular boss. `size_x` (required) is its rough size, `size_y` defaults to `size_x`. Start above it, roughly centred. Probes the top, then (at `CLEARANCE` above it) both X faces, both Y faces, and X again now Y is centred. Reports the measured sizes. |
 | `o<probe_hole> call [seek] [report]` | Set X0 Y0 at the centre of a hole. Start inside it at the depth to probe, roughly centred. `seek` is how far to search each way (default `MAX_SEEK`), so a bit over half the diameter. Reports the measured sizes. |
-| `o<probe_calibrate> call [pin_dia] [depth]` | Measure the stylus's effective diameter on a pin of known size (required: a gauge pin, or a shoulder bolt's measured shoulder) and store it as T99's diameter in the tool table. Start above the pin, roughly centred. See below. |
-| `o<probe_runout> call [pin_dia] [n] [depth]` | Measure how far the stylus ball sits off the spindle axis, for dialling it in. `pin_dia` (required) as for `probe_calibrate`; `n` angles (default 4; 2 for a quick 0/180 check). Load the probe the way you normally do (that's 0°) and start as for `probe_calibrate`. It measures the pin, then asks you to turn the spindle clockwise by 360/n and press resume, round to 0° again (n + 1 measurements). Reports where the ball is at 0° (X, Y and distance, so which way to adjust it; a dial indicator would read twice that), how far each angle is off the fitted circle, and how well 0° repeats. Changes nothing. |
+| `o<probe_calibrate> call [pin_dia] [depth] [touches]` | Measure the stylus's effective diameter on a pin of known size (required: a gauge pin, or a shoulder bolt's measured shoulder), separately for probing along X and along Y, and store them. Start above the pin, roughly centred, with the probe loaded the way you normally load it. Uses 3 measuring touches per face (`[PROBE]CAL_TOUCHES`). See below. |
+| `o<probe_runout> call [pin_dia] [n] [depth] [touches]` | Measure how far the stylus ball sits off the spindle axis, for dialling it in. `pin_dia` (required) as for `probe_calibrate`; `n` angles (default 8). Load the probe the way you normally do (that's 0°) and start as for `probe_calibrate`. It measures the pin, then asks you to turn the spindle clockwise by 360/n and press resume, round to 0° again (n + 1 measurements). Reports where the ball is at 0° (X, Y and distance, so which way to adjust it; a dial indicator would read twice that), the probe's own three-times-per-turn seat pattern, which can't be dialled out, and how well 0° repeats. Use 8 or more angles to separate the two; with 2 or 4 the runout includes the seat pattern. Changes nothing. |
 | `o<probe_ts_ref> call` | With the probe loaded: touch it on the toolsetter and store the reference. `M6 T99` does this automatically; run it by hand to re-measure. |
 | `o<tool_touchoff> call` | Measure the loaded tool on the toolsetter and apply its length. `M6` does this automatically; run it by hand to re-measure. |
 
@@ -86,12 +86,22 @@ from an earlier job shows up; clear it with `G10 L2 P0 R0`. For parts you
 make repeatedly, squaring the vise or a fixture stop is still better than
 relying on a stored angle.
 
-The X/Y routines correct for the stylus using T99's diameter in the tool
-table. A 2 mm ball trips a little before its surface really touches, so
-calibrate it with `probe_calibrate` once the stylus is dialled in; run it a
-second time to check it now measures the pin's size. The diameter is saved
-in `tool.tbl` and `M6 T99` only re-measures the probe's length, so it holds
-until the stylus is re-dialled. Commit the Pi's `tool.tbl` after calibrating.
+The X/Y routines correct for the stylus using its effective diameter: a
+2 mm ball trips a little before its surface really touches, and by
+slightly different amounts in different directions. `probe_calibrate`
+measures it separately for probing along X and along Y, at the orientation
+the probe is loaded in, and keeps them in `#3001` and `#3002` (listed in
+`linuxcnc.var`, so LinuxCNC saves them); T99's diameter in the tool table
+is set to their average. Until they're set, the tool table diameter is used
+for both. Calibrate once the stylus is dialled in, and run it a second time
+to check it now measures the pin's size in X and Y. `M6 T99` only
+re-measures the probe's length, so the calibration holds until the stylus
+is re-dialled; load the probe the same way round each time.
+
+Each probed surface gets a fast touch and then one slow measuring touch
+(`[PROBE]TOUCHES`). `probe_calibrate` and `probe_runout` take 3 measuring
+touches on their full-diameter passes, average them, and measure again once
+(then stop) if they disagree by more than `[PROBE]MAX_SPREAD` (0.01 mm).
 
 The macros are built from smaller routines: `probe_axis` (one probing
 move), `probe_edge` (step out, down, probe a face, return), and helpers for

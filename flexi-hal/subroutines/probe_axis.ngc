@@ -1,86 +1,93 @@
-; probe_axis - one probing move along one axis: coarse probe, lift off,
-; measuring probe, lift off. Used by the probe_* routines; not meant to be
+; probe_axis - find a surface along one axis: a fast touch, then one or
+; more slow measuring touches. Used by the probe_* routines; not meant to be
 ; called on its own.
 ;
-;   o<probe_axis> call [axis] [dir] [seek]
-;   axis   0 = X, 1 = Y, 2 = Z
-;   dir    +1 or -1, the direction to probe in
-;   seek   how far to search (0 or left out = [PROBE]MAX_SEEK)
+;   o<probe_axis> call [axis] [dir] [seek] [touches]
+;   axis     0 = X, 1 = Y, 2 = Z
+;   dir      +1 or -1, the direction to probe in
+;   seek     how far to search (0 or left out = [PROBE]MAX_SEEK)
+;   touches  slow measuring touches (0 or left out = [PROBE]TOUCHES)
 ;
-; Returns the contact position (current work coordinates) in #<_value>.
+; Returns the contact position (current work coordinates; the mean of the
+; measuring touches) in #<_value>, with the probe lifted clear of the
+; surface. With more than one touch, the spread (largest minus smallest)
+; must be within [PROBE]MAX_SPREAD; if not, it measures again once.
 ; #<_probe_err> is 0 on success, otherwise:
 ;   1  no contact within seek
 ;   2  probe didn't release within [PROBE]RELEASE of lifting off
-;   3  probe already touching before the probing move
-; and #<_probe_err_axis> / #<_probe_err_dir> say which move failed. On an
-; error nothing else moves; the caller restores its modes (M72) and calls
-; probe_abort.
+;   3  probe already touching before a probing move
+;   4  measuring touches spread more than MAX_SPREAD, twice
+; and #<_probe_err_axis> / #<_probe_err_dir> say which move failed
+; (#<_probe_spread> the spread). On an error nothing else moves; the caller
+; restores its modes (M72) and calls probe_abort.
 ;
-; Lifting off is a probing move too (G38.5, away from the surface until the
-; probe releases), then a plain move of [PROBE]BACKOFF for clearance. A
-; stylus can flicker as it unseats, and during a plain move that stops
-; LinuxCNC with "probe tripped during non-probe move".
+; The moves are in probe_axis_seek (the fast touch) and probe_axis_touch
+; (one slow touch); the interpreter tests swap those two for a fake probe,
+; so everything here is tested as it runs on the machine.
 ;
-; The caller sets G21 G90 G94. All moves here are absolute, so no modes are
+; The caller sets G21 G90 G94. All moves are absolute, so no modes are
 ; changed: M70/M72 only work within one call level, so the public routine
 ; that changed the modes is the one that restores them.
 
 o<probe_axis> sub
 
-  #<axis> = #1
-  #<dir>  = #2
-  #<seek> = #3
+  #<axis>    = #1
+  #<dir>     = #2
+  #<seek>    = #3
+  #<touches> = #4
   o100 if [#<seek> LE 0]
     #<seek> = #<_ini[PROBE]MAX_SEEK>
   o100 endif
-  #<backoff> = #<_ini[PROBE]BACKOFF>
+  o110 if [#<touches> LE 0]
+    #<touches> = #<_ini[PROBE]TOUCHES>
+  o110 endif
 
   #<_probe_err> = 0
   #<_probe_err_axis> = #<axis>
   #<_probe_err_dir> = #<dir>
+  #<_probe_spread> = 0
 
-  ; ---- coarse probe
-  M66 P0 L0
-  o110 if [#5399 EQ 1]
-    #<_probe_err> = 3
-    o<probe_axis> return [0]
-  o110 endif
-
-  o<probe_axis_move> call [#<axis>] [#<dir> * #<seek>] [#<_ini[PROBE]FAST_FEED>]
-  o120 if [#5070 EQ 0]
-    #<_probe_err> = 1
+  o<probe_axis_seek> call [#<axis>] [#<dir>] [#<seek>]
+  o120 if [#<_probe_err> NE 0]
     o<probe_axis> return [0]
   o120 endif
-  o<probe_axis_lift> call [#<axis>] [#<dir>]
-  o130 if [#<_probe_err> NE 0]
+
+  ; Measuring touches, kept in #4101... At most two attempts at a set
+  ; within MAX_SPREAD.
+  #<attempt> = 1
+  o200 do
+    #<sum> = 0
+    #<lo> = 1000000
+    #<hi> = -1000000
+    #<t> = 0
+    o210 while [#<t> LT #<touches>]
+      o<probe_axis_touch> call [#<axis>] [#<dir>]
+      o220 if [#<_probe_err> NE 0]
+        o<probe_axis> return [0]
+      o220 endif
+      #<c> = #<_value>
+      #<sum> = [#<sum> + #<c>]
+      o230 if [#<c> LT #<lo>]
+        #<lo> = #<c>
+      o230 endif
+      o240 if [#<c> GT #<hi>]
+        #<hi> = #<c>
+      o240 endif
+      #<t> = [#<t> + 1]
+    o210 endwhile
+
+    #<_probe_spread> = [#<hi> - #<lo>]
+    #<ok> = [#<_probe_spread> LE [#<_ini[PROBE]MAX_SPREAD> + 0.0001]]
+    o250 if [[#<ok> EQ 0] AND [#<attempt> EQ 1]]
+      (DEBUG, probe: touches spread #<_probe_spread> mm, measuring again)
+    o250 endif
+    #<attempt> = [#<attempt> + 1]
+  o200 while [[#<ok> EQ 0] AND [#<attempt> LE 2]]
+
+  o260 if [#<ok> EQ 0]
+    #<_probe_err> = 4
     o<probe_axis> return [0]
-  o130 endif
+  o260 endif
 
-  ; ---- measuring probe, from the lifted-off position
-  M66 P0 L0
-  o140 if [#5399 EQ 1]
-    #<_probe_err> = 3
-    o<probe_axis> return [0]
-  o140 endif
-
-  o<probe_axis_move> call [#<axis>] [#<dir> * [#<backoff> + #<_ini[PROBE]RELEASE>]] [#<_ini[PROBE]SLOW_FEED>]
-  o150 if [#5070 EQ 0]
-    #<_probe_err> = 1
-    o<probe_axis> return [0]
-  o150 endif
-
-  o160 if [#<axis> EQ 0]
-    #<contact> = #5061
-  o160 elseif [#<axis> EQ 1]
-    #<contact> = #5062
-  o160 else
-    #<contact> = #5063
-  o160 endif
-
-  o<probe_axis_lift> call [#<axis>] [#<dir>]
-  o170 if [#<_probe_err> NE 0]
-    o<probe_axis> return [0]
-  o170 endif
-
-o<probe_axis> endsub [#<contact>]
+o<probe_axis> endsub [#<sum> / #<touches>]
 M2

@@ -1,0 +1,14 @@
+; Measuring touches that disagree by 0.02 mm (limit 0.01): measures
+; again once, then stops.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 3
+#<_sim_cx> = 20
+#<_sim_cy> = 15
+#<_sim_d> = 8
+#<_sim_top> = 10
+#<_sim_jitter> = 0.02
+G0 X20.5 Y14.5 Z13
+o<probe_calibrate> call [8]
+M2

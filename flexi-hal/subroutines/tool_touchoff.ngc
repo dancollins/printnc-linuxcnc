@@ -26,8 +26,11 @@ o<tool_touchoff> sub
 
   o<ts_probe> call
 
-  ; Longer tools trip higher, so their length (TLO) is positive.
-  #<length> = [#<_value> - #3000]
+  ; Longer tools trip higher, so their length (TLO) is positive. A cutter
+  ; pushes the toolsetter's plunger down by its trip travel before it trips,
+  ; while the probe's reference is taken with the plunger still up, so the
+  ; cutter reads that much short: [TOOLSENSOR]TLO_CORRECTION adds it back.
+  #<length> = [#<_value> - #3000 + #<_ini[TOOLSENSOR]TLO_CORRECTION>]
   G10 L1 P#<tool> Z#<length>
   G43 H#<tool>
   (DEBUG, tool_touchoff: T%d#<tool> length %.3f#<length> mm)

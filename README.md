@@ -95,14 +95,17 @@ and every routine leaves G90/G91 and the feed as it found them.
   checks the probe reads clear, selects it, and selects the toolsetter
   again when it's done or stops. Cutting tools are measured on the
   toolsetter. The probe's own touch-off (`M6 T99`, or `probe_ts_ref`
-  after `M61 Q99`) measures the probe's trip point on the toolsetter, the
-  same trip `probe_z` uses on the stock, so the reference and Z0 agree;
-  then it switches to the toolsetter and carries on down until that trips
-  too (at most `[TOOLSENSOR]PROBE_CHECK`, 1 mm) and reports the gap between
-  the two. That proves both work (an unplugged probe reads the same as one
-  at rest, so this is where it's caught), and a gap that changes between
-  loads shows something has. An unplugged probe doesn't affect
-  cutting-tool touch-offs.
+  after `M61 Q99`) makes its first, fast touch on the toolsetter, then
+  selects the probe and measures the probe's own trip point, the same trip
+  `probe_z` uses on the stock, so the reference and Z0 agree. Those
+  measuring touches search at most `[TOOLSENSOR]PROBE_CHECK` (1 mm) past
+  where the toolsetter tripped, so an unplugged probe (it reads the same as
+  one at rest) stops there with "no contact". An unplugged probe doesn't
+  affect cutting-tool touch-offs. A cutter pushes the toolsetter's plunger
+  in before it trips, which the probe's reference doesn't, so cutters read
+  short by that much: `[TOOLSENSOR]TLO_CORRECTION` adds it back. Measure it
+  with a feeler gauge under a touched-off cutter at Z0.1 over a surface
+  found with `probe_z`.
 
 Settings are in the `[PROBE]` section of `remora-flexi.ini`.
 

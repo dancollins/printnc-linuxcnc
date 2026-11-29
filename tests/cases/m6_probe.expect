@@ -5,14 +5,13 @@ MATCH PROGRAM_STOP
 MATCH START_CHANGE
 MATCH CHANGE_TOOL\(
 MATCH STRAIGHT_TRAVERSE\(-335\.0100, -23\.1100, 0\.0000,
-# touching off the probe measures the probe's own trip point: after the
-# airblast the probe is selected (digital-out-01) before the first touch
 MATCH SET_AUX_OUTPUT_BIT\(0\)
 MATCH CLEAR_AUX_OUTPUT_BIT\(0\)
-MATCH SET_AUX_OUTPUT_BIT\(1\)
+# the first, fast touch uses the toolsetter, so an unplugged probe can't
+# drive down to Z_LIMIT: the probe is only selected after it trips, and
+# the simulator never trips, so it stops on the miss without selecting it
+NOMATCH SET_AUX_OUTPUT_BIT\(1\)
 MATCH STRAIGHT_PROBE\(-335\.0100, -23\.1100, -100\.0000,
-# and the toolsetter is selected again before it stops on the miss
-MATCH CLEAR_AUX_OUTPUT_BIT\(1\)
 MATCH no contact down to Z_LIMIT
 NOMATCH T99 is the probe
 NOMATCH SET_TOOL_TABLE_ENTRY

@@ -5,7 +5,7 @@
 
 	loadrt flexi PRU_base_freq=120000
 	loadrt estop_latch names=estop_latch
-	loadrt and2 names=estop_ok_and,spindle_on_gate,spindle_fwd_gate,spindle_rev_gate,probe_spin
+	loadrt and2 names=estop_ok_and,spindle_on_gate,spindle_fwd_gate,spindle_rev_gate,probe_spin,probe_gate
 
 
 # add the remora and motion functions to threads
@@ -38,7 +38,7 @@
 # If the probe has been taken out by hand, tell LinuxCNC with M61 Q0 G49.
 	loadrt conv_s32_float names=tool_number_f
 	loadrt wcomp names=probe_loaded
-	loadrt not names=probe_not_loaded
+	loadrt not names=probe_not_loaded,ts_only_not
 	loadrt message names=probe_spin_msg messages="Spindle start refused: the probe T99 is loaded. Unload it with M6 or with M61 Q0 G49 if it is already out"
 	addf tool_number_f servo-thread
 	addf probe_loaded servo-thread
@@ -156,9 +156,20 @@
 	# the release filter below; each is also on its own digital input so
 	# G-code can tell them apart: M66 P1 the probe, M66 P2 the toolsetter.
 	# (HALT is the toolsetter's overtravel, in the e-stop chain.)
+	# Toolsetter-only mode, for touching off the probe itself (M6 T99): with
+	# motion.digital-out-01 on (M64 P1) the probe is left out, so the
+	# toolsetter's trip point is measured, as for cutting tools, rather than
+	# the probe stylus's, which may trip first. Only ts_probe turns it on,
+	# and only for T99; it, on_abort and probe_guard all turn it off, so
+	# everything else sees probe OR toolsetter.
 	loadrt or2 names=probe_or,probe_hold
-	addf probe_or servo-thread 2
-	net probe-stylus flexi.input.PROBE.not => probe_or.in0 motion.digital-in-01
+	addf ts_only_not servo-thread 2
+	addf probe_gate servo-thread 3
+	addf probe_or servo-thread 4
+	net ts-only motion.digital-out-01 => ts_only_not.in
+	net probe-enabled ts_only_not.out => probe_gate.in1
+	net probe-stylus flexi.input.PROBE.not => probe_gate.in0 motion.digital-in-01
+	net probe-stylus-gated probe_gate.out => probe_or.in0
 	net toolsetter flexi.input.B_LIMIT.not => probe_or.in1 motion.digital-in-02
 	net probe_raw probe_or.out => probe_debounce.in probe_hold.in0
 	# Release is filtered, contact isn't: probe_input = raw OR debounced.
@@ -168,10 +179,10 @@
 	# stayed open, so a stylus resting on its trip point after a slow probe
 	# (flickering with vibration or a settling motor step, seen at 19 and
 	# 30 ms) still reads touching, and the lift-off uses G38.5. They run right
-	# after flexi.read and probe_or.
+	# after flexi.read and the gate and OR above.
 	loadrt dbounce names=probe_debounce
-	addf probe_debounce servo-thread 3
-	addf probe_hold servo-thread 4
+	addf probe_debounce servo-thread 5
+	addf probe_hold servo-thread 6
 	setp probe_debounce.delay 50
 	net probe_held probe_debounce.out => probe_hold.in1
 	net probe_input probe_hold.out => motion.probe-input

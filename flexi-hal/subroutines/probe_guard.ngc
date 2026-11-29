@@ -17,6 +17,10 @@ o<probe_guard> sub
     (abort, probe: load the probe first with M6 T99)
   o100 endif
 
+  ; The probe must be in the probe signal (not left in ts_probe's
+  ; toolsetter-only mode) before any 3D probing.
+  M65 P1
+
   M66 P0 L0
   o110 if [#5399 EQ 1]
     (abort, probe: probe is already touching, move it clear first)

@@ -1,0 +1,17 @@
+; ts_probe_end - leave ts_probe's toolsetter-only mode: put the probe back
+; into the probe signal (motion.digital-out-01 off, see remora-flexi.hal).
+; Used by ts_probe on every way out; not meant to be called on its own.
+;
+;   o<ts_probe_end> call
+;
+; M65 switches straight away, so the M66 first waits for the moves before
+; it (the lift to Z max) to finish: the probe is only back in once the tool
+; is clear of the toolsetter.
+
+o<ts_probe_end> sub
+
+  M66 P0 L0            ; wait for the moves before this to finish
+  M65 P1
+
+o<ts_probe_end> endsub
+M2

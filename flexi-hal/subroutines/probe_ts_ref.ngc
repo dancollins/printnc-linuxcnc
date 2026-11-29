@@ -21,7 +21,7 @@ o<probe_ts_ref> sub
     (abort, probe_ts_ref: load the probe first with M6 T99)
   o100 endif
 
-  o<ts_probe> call
+  o<ts_probe> call [1]       ; toolsetter only: ignore the probe's own trip
   #3000 = #<_value>
 
   G10 L1 P99 Z0        ; probe is the reference: length 0

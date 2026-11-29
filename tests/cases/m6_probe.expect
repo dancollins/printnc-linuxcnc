@@ -5,9 +5,15 @@ MATCH PROGRAM_STOP
 MATCH START_CHANGE
 MATCH CHANGE_TOOL\(
 MATCH STRAIGHT_TRAVERSE\(-335\.0100, -23\.1100, 0\.0000,
+# touching off the probe measures the toolsetter's trip point, not the
+# probe's: toolsetter-only (digital-out-01) on, and off again at Z max
+# before it stops
+MATCH SET_AUX_OUTPUT_BIT\(1\)
 MATCH SET_AUX_OUTPUT_BIT\(0\)
 MATCH CLEAR_AUX_OUTPUT_BIT\(0\)
 MATCH STRAIGHT_PROBE\(-335\.0100, -23\.1100, -100\.0000,
+MATCH STRAIGHT_TRAVERSE\(-335\.0100, -23\.1100, 0\.0000,
+MATCH CLEAR_AUX_OUTPUT_BIT\(1\)
 MATCH no contact down to Z_LIMIT
 NOMATCH T99 is the probe
 NOMATCH SET_TOOL_TABLE_ENTRY

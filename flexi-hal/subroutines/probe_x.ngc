@@ -1,14 +1,16 @@
 ; probe_x - find a face perpendicular to X and set X0 there.
 ;
-;   o<probe_x> call [step_out] [step_down] [report]
+;   o<probe_x> call [step_out] [depth] [report]
 ;
 ; Start with the probe (T99) loaded, above the stock and inside the face.
 ; The probe steps out by step_out (its sign is the side of the face you're
 ; on: +5 for a face on the +X side of the stock, -5 for one on the -X side),
-; drops by step_down, probes back towards the face, then returns to the start.
+; drops depth, probes back towards the face, then backs out, rises and returns
+; to the start.
 ;
 ;   step_out   required, mm, signed; far enough to clear the face
-;   step_down  mm below the start Z to probe at (0 = at the start Z)
+;   depth      how far below the start height to probe (0 or left out =
+;              [PROBE]DEPTH)
 ;   report     0 or left out: set X0 of the active work offset at the face
 ;              1: only report it
 ;
@@ -18,15 +20,20 @@
 o<probe_x> sub
 
   o100 if [#1 EQ 0]
-    (abort, probe_x: give step_out, e.g. o<probe_x> call [5] [3])
+    (abort, probe_x: give step_out, e.g. o<probe_x> call [5] [5])
   o100 endif
+
+  #<depth> = #2
+  o105 if [#<depth> LE 0]
+    #<depth> = #<_ini[PROBE]DEPTH>
+  o105 endif
 
   o<probe_guard> call
 
   M70                  ; save modal state; every exit below restores it (M72)
   G21 G90 G94
 
-  o<probe_edge> call [0] [#1] [#2]
+  o<probe_edge> call [0] [#1] [#<depth>]
   o110 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call

@@ -1,0 +1,15 @@
+; probe_corner started 8 mm above a top at Z10 with a depth of 10: it moves
+; at the start height, drops 10 only beside each face (Z8, below the top),
+; backs out before rising, never probes Z, and ends over the start.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0
+#<_sim_part> = 1
+#<_sim_x0> = 0
+#<_sim_x1> = 50
+#<_sim_y0> = 0
+#<_sim_y1> = 30
+#<_sim_top> = 10
+G0 X1.5 Y-1 Z18
+o<probe_corner> call [0] [10] [1]
+M2

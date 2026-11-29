@@ -6,7 +6,8 @@
 ;   pin_dia  required: the pin's diameter (mm), as for probe_calibrate
 ;   n        how many angles round the circle, 2 to 36 (0 or left out = 8):
 ;            360/n degrees apart
-;   depth    how far below the pin's top to probe (0 or left out = 3 mm)
+;   depth    how far below the start height to probe (0 or left out =
+;            [PROBE]DEPTH)
 ;   touches  measuring touches on each face (0 or left out =
 ;            [PROBE]CAL_TOUCHES)
 ;
@@ -55,7 +56,7 @@ o<probe_runout> sub
     (abort, probe_runout: n must be a whole number from 2 to 36)
   o120 endif
   o130 if [#<depth> LE 0]
-    #<depth> = 3
+    #<depth> = #<_ini[PROBE]DEPTH>
   o130 endif
   o135 if [#<touches> LE 0]
     #<touches> = #<_ini[PROBE]CAL_TOUCHES>

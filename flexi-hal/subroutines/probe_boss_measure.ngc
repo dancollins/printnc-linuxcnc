@@ -1,59 +1,49 @@
-; probe_boss_measure - measure a boss: its top, then both X faces, both Y
-; faces, and X again. Used by probe_boss and probe_calibrate; not meant to be
-; called on its own.
+; probe_boss_measure - measure a boss: both X faces, both Y faces, and X
+; again. Used by probe_boss, probe_calibrate and probe_runout; not meant to
+; be called on its own.
 ;
 ;   o<probe_boss_measure> call [size_x] [size_y] [depth] [touches]
 ;
+; Start above the boss, roughly centred (within [PROBE]TOLERANCE), clear of
+; the top. Faces are probed depth below the start height (0 = [PROBE]DEPTH),
+; stepping out to size/2 + TOLERANCE each side; all other moves are at the
+; start height. Ends above the centre at the start height.
+;
 ; touches is the number of measuring touches on each face for the Y pass
 ; and the second X pass, the ones whose sizes and centre are used (0 = the
-; default, [PROBE]TOUCHES). The top and the first X pass, which only find
-; the depth and centre the probe for the others, use the default.
-;
-; Start above the boss, roughly centred, a few mm above the top (no more
-; than [PROBE]MAX_SEEK). Faces are probed depth below the top, stepping out
-; size/2 + OUT from the centre. After the top, moves happen
-; [PROBE]CLEARANCE above it, and it ends there above the centre.
+; default, [PROBE]TOUCHES). The first X pass, which only centres the probe
+; for the others, uses the default.
 ;
 ; Results (current work coordinates, before any zeroing) go in
-; #<_probe_x>, #<_probe_y> (centre), #<_probe_z> (top) and
-; #<_probe_size_x>, #<_probe_size_y>; #<_probe_err> as probe_axis. The
-; caller sets G21 G90 G94 and restores its modes.
+; #<_probe_x>, #<_probe_y> (centre) and #<_probe_size_x>, #<_probe_size_y>;
+; #<_probe_err> as probe_axis. The caller sets G21 G90 G94 and restores its
+; modes.
 ;
 ; X is measured a second time once Y is centred: on a round boss the first
 ; X pass is a chord unless the start was centred in Y.
 
 o<probe_boss_measure> sub
 
-  #<OUT> = 5           ; beyond the expected face; must clear the start's
-                       ; centring error plus the stylus radius
-
-  #<hx> = [#1 / 2 + #<OUT>]
-  #<hy> = [#2 / 2 + #<OUT>]
-
-  ; Top
-  o<probe_axis> call [2] [-1]
-  o100 if [#<_probe_err> NE 0]
-    o<probe_boss_measure> return
+  #<down> = #3
+  o100 if [#<down> LE 0]
+    #<down> = #<_ini[PROBE]DEPTH>
   o100 endif
-  #<_probe_z> = #<_value>
-  G0 Z[#<_probe_z> + #<_ini[PROBE]CLEARANCE>]   ; known height from here on
-  #<down> = [#<_ini[PROBE]CLEARANCE> + #3]
 
   ; X, then Y, then X again now that Y is centred. Each pair ends over the
   ; centre it found.
-  o<probe_faces> call [0] [#<hx>] [#<down>]
+  o<probe_faces> call [0] [#1 / 2] [#<down>]
   o110 if [#<_probe_err> NE 0]
     o<probe_boss_measure> return
   o110 endif
 
-  o<probe_faces> call [1] [#<hy>] [#<down>] [#4]
+  o<probe_faces> call [1] [#2 / 2] [#<down>] [#4]
   o120 if [#<_probe_err> NE 0]
     o<probe_boss_measure> return
   o120 endif
   #<_probe_y> = #<_value>
   #<_probe_size_y> = #<_probe_span>
 
-  o<probe_faces> call [0] [#<hx>] [#<down>] [#4]
+  o<probe_faces> call [0] [#1 / 2] [#<down>] [#4]
   o130 if [#<_probe_err> NE 0]
     o<probe_boss_measure> return
   o130 endif

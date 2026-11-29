@@ -1,7 +1,7 @@
 FAKE probe
 MATCH stylus X 2.0000 to 1.9000, Y 2.0000 to 1.9000; pin measured X5.900 Y5.900
-# top 2, first X pass 2 x 2, then Y and X again with 3 measuring touches: 2 x (1 + 3) each
-COUNT 22 STRAIGHT_PROBE
+# first X pass 2 x 2, then Y and X again with 3 measuring touches: 2 x (1 + 3) each
+COUNT 20 STRAIGHT_PROBE
 NOMATCH abort
 COUNT 3 SET_G5X_OFFSET\(1,
 MAXPROBE 10

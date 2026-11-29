@@ -1,7 +1,8 @@
-; probe_hole with a size of 20 searches 20/2 + 5 = 15 mm towards +X, then
+; probe_hole with a size of 20: drops 5 mm, moves to within TOLERANCE of the
+; expected +X wall (10 - 5 - stylus radius 1 = 4 mm), searches 2 x 5 = 10 mm, then
 ; it stops with no contact.
 #<_sim_dia> = 2
 G21 G90 G10 L2 P1 X0 Y0 Z0
 G0 X0 Y0 Z-5
-o<probe_hole> call [20] [0] [1]
+o<probe_hole> call [20] [0] [0] [1]
 M2

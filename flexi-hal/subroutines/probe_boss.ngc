@@ -5,16 +5,17 @@
 ;
 ;   size_x  required: the boss's size in X, roughly (mm; its diameter if round)
 ;   size_y  its size in Y (0 or left out = size_x)
-;   depth   how far below the top to probe the faces (0 or left out = 3 mm)
+;   depth   how far below the start height to probe the faces (0 or left
+;           out = [PROBE]DEPTH)
 ;   report  0 or left out: set X0 Y0 of the active work offset at the centre
 ;           (Z isn't changed); 1: only report it
 ;
-; Start with the probe (T99) loaded, above the boss, roughly centred, a few
-; mm above the top (no more than [PROBE]MAX_SEEK). It probes the top, both X
-; faces, both Y faces, then X again with Y centred, and ends above the
-; centre. The centre, top and sizes (before any zeroing) are left in
-; #<_probe_x>, #<_probe_y>, #<_probe_z>, #<_probe_size_x> and
-; #<_probe_size_y>. Modal state is restored on every way out.
+; Start with the probe (T99) loaded, above the boss, roughly centred
+; (within [PROBE]TOLERANCE), clear of the top. It probes both X faces, both
+; Y faces, then X again with Y centred, stepping out at the start height and
+; dropping depth for each face, and ends above the centre. The centre and
+; sizes (before any zeroing) are left in #<_probe_x>, #<_probe_y>,
+; #<_probe_size_x> and #<_probe_size_y>. Modal state is restored on every way out.
 
 o<probe_boss> sub
 
@@ -28,7 +29,7 @@ o<probe_boss> sub
     #<sy> = #<sx>
   o110 endif
   o120 if [#<depth> LE 0]
-    #<depth> = 3
+    #<depth> = #<_ini[PROBE]DEPTH>
   o120 endif
 
   o<probe_guard> call
@@ -46,7 +47,7 @@ o<probe_boss> sub
     G10 L20 P0 X[#<_x> - #<_probe_x>] Y[#<_y> - #<_probe_y>]
     (DEBUG, probe_boss: X0 Y0 set at the centre, was X%.3f#<_probe_x> Y%.3f#<_probe_y>; size X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>)
   o140 else
-    (DEBUG, probe_boss: centre X%.3f#<_probe_x> Y%.3f#<_probe_y>, size X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>, top Z%.3f#<_probe_z>)
+    (DEBUG, probe_boss: centre X%.3f#<_probe_x> Y%.3f#<_probe_y>, size X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>)
   o140 endif
 
   M72

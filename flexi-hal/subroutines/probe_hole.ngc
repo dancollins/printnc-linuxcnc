@@ -1,36 +1,36 @@
 ; probe_hole - find the centre of a hole or a rectangular pocket and set
 ; X0 Y0 there.
 ;
-;   o<probe_hole> call [size_x] [size_y] [report]
+;   o<probe_hole> call [size_x] [size_y] [depth] [report]
 ;
-;   size_x  the hole's size in X, roughly (mm; its diameter if round). It
-;           searches size/2 + OUT from the start each way. 0 or left out:
-;           search [PROBE]MAX_SEEK.
+;   size_x  the hole's size in X, roughly (mm; its diameter if round): it
+;           moves quickly to within [PROBE]TOLERANCE of each wall, then
+;           searches. 0 or left out: unknown, search [PROBE]MAX_SEEK each
+;           way from the start.
 ;   size_y  its size in Y (0 or left out = size_x)
+;   depth   how far below the start height to probe (0 or left out =
+;           [PROBE]DEPTH)
 ;   report  0 or left out: set X0 Y0 of the active work offset at the centre
 ;           (Z isn't changed); 1: only report it
 ;
-; Start with the probe (T99) loaded, inside the hole at the depth to probe
-; at, roughly centred. It probes +X and -X and moves to the X centre, then
-; +Y and -Y and moves to the Y centre, then X again with Y centred, and ends
-; over the centre. The centre and sizes (before any zeroing) are left in
+; Start with the probe (T99) loaded, above the hole, roughly centred (within
+; TOLERANCE), clear of the top. It drops depth into the hole, probes +X and
+; -X and moves to the X centre, then +Y and -Y and moves to the Y centre,
+; then X again with Y centred, and rises back to the start height over the
+; centre. The centre and sizes (before any zeroing) are left in
 ; #<_probe_x>, #<_probe_y>, #<_probe_size_x> and #<_probe_size_y>. Modal
 ; state is restored on every way out.
 
 o<probe_hole> sub
 
-  #<OUT> = 5           ; searched beyond the expected wall
-
   #<sx> = #1
   #<sy> = #2
+  #<depth> = #3
   o100 if [#<sy> LE 0]
     #<sy> = #<sx>
   o100 endif
-  #<seek_x> = 0        ; 0 = [PROBE]MAX_SEEK
-  #<seek_y> = 0
-  o105 if [#<sx> GT 0]
-    #<seek_x> = [#<sx> / 2 + #<OUT>]
-    #<seek_y> = [#<sy> / 2 + #<OUT>]
+  o105 if [#<depth> LE 0]
+    #<depth> = #<_ini[PROBE]DEPTH>
   o105 endif
 
   o<probe_guard> call
@@ -38,13 +38,16 @@ o<probe_hole> sub
   M70                  ; save modal state; every exit below restores it (M72)
   G21 G90 G94
 
-  o<probe_bore> call [0] [#<seek_x>]
+  #<z0> = #<_z>
+  G1 Z[#<z0> - #<depth>] F#<_ini[PROBE]MOVE_FEED>
+
+  o<probe_bore> call [0] [#<sx> / 2]
   o110 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call
   o110 endif
 
-  o<probe_bore> call [1] [#<seek_y>]
+  o<probe_bore> call [1] [#<sy> / 2]
   o120 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call
@@ -52,7 +55,7 @@ o<probe_hole> sub
   #<_probe_y> = #<_value>
   #<_probe_size_y> = #<_probe_span>
 
-  o<probe_bore> call [0] [#<seek_x>]
+  o<probe_bore> call [0] [#<sx> / 2]
   o130 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call
@@ -60,7 +63,9 @@ o<probe_hole> sub
   #<_probe_x> = #<_value>
   #<_probe_size_x> = #<_probe_span>
 
-  o140 if [#3 EQ 0]
+  G0 Z#<z0>
+
+  o140 if [#4 EQ 0]
     G10 L20 P0 X[#<_x> - #<_probe_x>] Y[#<_y> - #<_probe_y>]
     (DEBUG, probe_hole: X0 Y0 set at the centre, was X%.3f#<_probe_x> Y%.3f#<_probe_y>; size X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>)
   o140 else

@@ -6,23 +6,20 @@
 ;   axis    0: centre in X (between the left and right faces);
 ;           1: centre in Y (between the front and back faces)
 ;   width   required: the web's width along that axis, roughly (mm)
-;   depth   how far below the top to probe the faces (0 or left out = 3 mm)
+;   depth   how far below the start height to probe the faces (0 or left
+;           out = [PROBE]DEPTH)
 ;   report  0 or left out: set X0 (or Y0) of the active work offset at the
 ;           centre; 1: only report it
 ;
 ; For stock width in a vise, a rib, the middle of a bar. Start with the
-; probe (T99) loaded, above the web, roughly centred, a few mm above the top
-; (no more than [PROBE]MAX_SEEK). It probes the top, then at
-; [PROBE]CLEARANCE above it steps out past each face, down, and probes back
-; in, and ends above the centre. The centre and width (before any zeroing)
-; are left in #<_probe_x> or #<_probe_y> and #<_probe_size_x> or
-; #<_probe_size_y>, the top in #<_probe_z>. Modal state is restored on every
-; way out.
+; probe (T99) loaded, above the web, roughly centred (within
+; [PROBE]TOLERANCE), clear of the top. At the start height it steps out to
+; width/2 + TOLERANCE past each face, drops depth, probes back in, and ends
+; above the centre. The centre and width (before any zeroing) are left in
+; #<_probe_x> or #<_probe_y> and #<_probe_size_x> or #<_probe_size_y>.
+; Modal state is restored on every way out.
 
 o<probe_web> sub
-
-  #<OUT> = 5           ; beyond the expected face; must clear the start's
-                       ; centring error plus the stylus radius
 
   #<axis>  = #1
   #<width> = #2
@@ -34,7 +31,7 @@ o<probe_web> sub
     (abort, probe_web: give the web's width, e.g. o<probe_web> call [0] [50])
   o110 endif
   o120 if [#<depth> LE 0]
-    #<depth> = 3
+    #<depth> = #<_ini[PROBE]DEPTH>
   o120 endif
 
   o<probe_guard> call
@@ -42,15 +39,7 @@ o<probe_web> sub
   M70                  ; save modal state; every exit below restores it (M72)
   G21 G90 G94
 
-  o<probe_axis> call [2] [-1]
-  o130 if [#<_probe_err> NE 0]
-    M72
-    o<probe_abort> call
-  o130 endif
-  #<_probe_z> = #<_value>
-  G0 Z[#<_probe_z> + #<_ini[PROBE]CLEARANCE>]   ; known height from here on
-
-  o<probe_faces> call [#<axis>] [#<width> / 2 + #<OUT>] [#<_ini[PROBE]CLEARANCE> + #<depth>]
+  o<probe_faces> call [#<axis>] [#<width> / 2] [#<depth>]
   o140 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call

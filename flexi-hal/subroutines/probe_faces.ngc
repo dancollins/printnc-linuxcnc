@@ -1,26 +1,31 @@
-; probe_faces - probe the two outside faces of a boss along one axis and
-; move to the centre between them. Used by probe_boss_measure; not meant to
-; be called on its own.
+; probe_faces - probe the two outside faces of a boss or web along one axis
+; and move to the centre between them. Used by probe_boss_measure and
+; probe_web; not meant to be called on its own.
 ;
-;   o<probe_faces> call [axis] [half] [step_down] [touches]
-;   axis       0 = X, 1 = Y
-;   half       how far either side of the start to step out
-;   step_down  as probe_edge
-;   touches    as probe_edge
+;   o<probe_faces> call [axis] [half] [depth] [touches]
+;   axis     0 = X, 1 = Y
+;   half     half the expected size: the faces are expected that far
+;            either side of the start
+;   depth    as probe_edge
+;   touches  as probe_edge
 ;
-; Returns the centre in #<_value> and the distance between the faces in
-; #<_probe_span>, and #<_probe_err> as probe_axis. Ends over the centre at
-; the start Z.
+; Steps out to half + [PROBE]TOLERANCE either side and searches back in at
+; most 2 x TOLERANCE, so the start and size may each be out by up to
+; TOLERANCE. Returns the centre in #<_value> and the distance between the
+; faces in #<_probe_span>, and #<_probe_err> as probe_axis. Ends over the
+; centre at the start Z.
 
 o<probe_faces> sub
 
-  o<probe_edge> call [#1] [#2] [#3] [#4]
+  #<tol> = #<_ini[PROBE]TOLERANCE>
+
+  o<probe_edge> call [#1] [#2 + #<tol>] [#3] [#4] [2 * #<tol>]
   o100 if [#<_probe_err> NE 0]
     o<probe_faces> return [0]
   o100 endif
   #<plus> = #<_value>
 
-  o<probe_edge> call [#1] [-#2] [#3] [#4]
+  o<probe_edge> call [#1] [0 - #2 - #<tol>] [#3] [#4] [2 * #<tol>]
   o110 if [#<_probe_err> NE 0]
     o<probe_faces> return [0]
   o110 endif

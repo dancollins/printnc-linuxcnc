@@ -1,6 +1,10 @@
 FAKE guard
-MATCH STRAIGHT_PROBE\(15\.0000, 0\.0000, -5\.0000,
+# drop 5 from the start height (Z-5) at MOVE_FEED
+MATCH STRAIGHT_FEED\(0\.0000, 0\.0000, -10\.0000,
+# move to within TOLERANCE of the expected wall, then search 2 x TOLERANCE
+MATCH STRAIGHT_FEED\(4\.0000, 0\.0000, -10\.0000,
+MATCH STRAIGHT_PROBE\(14\.0000, 0\.0000, -10\.0000,
 MATCH failed probing towards X\+
 MATCH no contact within
-MAXPROBE 15
-MAXFEED 150
+MAXPROBE 10
+MAXFEED 1000

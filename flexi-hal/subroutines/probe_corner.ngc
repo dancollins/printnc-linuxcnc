@@ -1,5 +1,6 @@
-; probe_corner - find the top and two faces at an outside corner of the
-; stock and set X0 Y0 Z0 there.
+; probe_corner - find the two faces at an outside corner of the stock and
+; set X0 Y0 there. Z0 is probe_z's job: run it wherever suits, such as the
+; middle of the part.
 ;
 ;   o<probe_corner> call [corner] [depth] [report]
 ;
@@ -9,35 +10,27 @@
 ;             1  back-left    (X-, Y+)
 ;             2  back-right   (X+, Y+)
 ;             3  front-right  (X+, Y-)
-;   depth   how far below the top to probe the faces (0 or left out = 3 mm)
-;   report  0 or left out: set X0 Y0 Z0 of the active work offset at the
-;           corner; 1: only report it
+;   depth   how far below the start height to probe the faces (0 or left
+;           out = [PROBE]DEPTH)
+;   report  0 or left out: set X0 Y0 of the active work offset at the
+;           corner (Z isn't changed); 1: only report it
 ;
-; Start with the probe (T99) loaded, jogged over the corner to within a
-; couple of mm, a few mm above the top (no more than [PROBE]MAX_SEEK). From
-; there ("home"):
-;   1. step IN onto the stock in X and Y, probe down for the top, then go
-;      to [PROBE]CLEARANCE above it and back over home;
-;   2. step ALONG the X face, step OUT past it and down, probe X, back home;
-;   3. step ALONG the Y face, step OUT past it and down, probe Y, back home.
-; After the top is found, everything happens at CLEARANCE above it, so the
-; start height doesn't matter, and it ends there over home (Z1 once Z0 is
-; set, with the default CLEARANCE of 1 mm).
-; The offsets are set together at the end. The corner (before any zeroing)
-; is left in #<_probe_x>, #<_probe_y> and #<_probe_z>. Modal state is
-; restored on every way out.
+; Start with the probe (T99) loaded, over the corner to within a couple of
+; mm, clear of the top. From there ("home"), at the start height:
+;   1. step ALONG the X face (in Y, onto the stock), step out past the face
+;      by [PROBE]TOLERANCE, drop depth, probe back in, back out, up, home;
+;   2. the same for the Y face.
+; The corner (before any zeroing) is left in #<_probe_x> and #<_probe_y>.
+; Modal state is restored on every way out.
 
 o<probe_corner> sub
 
-  #<IN>    = 5         ; from home onto the top, in X and Y
   #<ALONG> = 5         ; from home along a face, so the probe is beside it
-  #<OUT>   = 5         ; from home out past a face; must clear the jog error
-                       ; plus the stylus radius
 
   #<corner> = #1
   #<depth>  = #2
   o100 if [#<depth> LE 0]
-    #<depth> = 3
+    #<depth> = #<_ini[PROBE]DEPTH>
   o100 endif
 
   ; Outward direction from the stock at this corner.
@@ -64,52 +57,38 @@ o<probe_corner> sub
 
   #<x0> = #<_x>
   #<y0> = #<_y>
+  #<out> = #<_ini[PROBE]TOLERANCE>
 
-  ; 1. Top
-  G1 X[#<x0> - #<sx> * #<IN>] Y[#<y0> - #<sy> * #<IN>] F#<_ini[PROBE]MOVE_FEED>
-  o<probe_axis> call [2] [-1]
+  ; 1. X face: along it in Y, then out and back in X
+  G1 Y[#<y0> - #<sy> * #<ALONG>] F#<_ini[PROBE]MOVE_FEED>
+  o<probe_edge> call [0] [#<sx> * #<out>] [#<depth>]
   o120 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call
   o120 endif
-  #<top> = #<_value>
-  G0 Z[#<top> + #<_ini[PROBE]CLEARANCE>]   ; known height from here on
+  #<ex> = #<_value>
   G0 X#<x0> Y#<y0>
 
-  #<down> = [#<_ini[PROBE]CLEARANCE> + #<depth>]
-
-  ; 2. X face: along it in Y, then out and back in X
-  G1 Y[#<y0> - #<sy> * #<ALONG>] F#<_ini[PROBE]MOVE_FEED>
-  o<probe_edge> call [0] [#<sx> * #<OUT>] [#<down>]
+  ; 2. Y face: along it in X, then out and back in Y
+  G1 X[#<x0> - #<sx> * #<ALONG>] F#<_ini[PROBE]MOVE_FEED>
+  o<probe_edge> call [1] [#<sy> * #<out>] [#<depth>]
   o130 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call
   o130 endif
-  #<ex> = #<_value>
-  G0 X#<x0> Y#<y0>
-
-  ; 3. Y face: along it in X, then out and back in Y
-  G1 X[#<x0> - #<sx> * #<ALONG>] F#<_ini[PROBE]MOVE_FEED>
-  o<probe_edge> call [1] [#<sy> * #<OUT>] [#<down>]
-  o140 if [#<_probe_err> NE 0]
-    M72
-    o<probe_abort> call
-  o140 endif
   #<ey> = #<_value>
   G0 X#<x0> Y#<y0>
 
   #<_probe_x> = #<ex>
   #<_probe_y> = #<ey>
-  #<_probe_z> = #<top>
-
   #<rot> = #[5230 + 20 * [#5220 - 1]]   ; rotation of the active offset (probe_angle)
 
-  o150 if [#3 EQ 0]
-    G10 L20 P0 X[#<_x> - #<ex>] Y[#<_y> - #<ey>] Z[#<_z> - #<top>]
-    (DEBUG, probe_corner: X0 Y0 Z0 set at the corner, was X%.3f#<ex> Y%.3f#<ey> Z%.3f#<top>; rotation %.3f#<rot> deg)
-  o150 else
-    (DEBUG, probe_corner: corner at X%.3f#<ex> Y%.3f#<ey> Z%.3f#<top>; rotation %.3f#<rot> deg)
-  o150 endif
+  o140 if [#3 EQ 0]
+    G10 L20 P0 X[#<_x> - #<ex>] Y[#<_y> - #<ey>]
+    (DEBUG, probe_corner: X0 Y0 set at the corner, was X%.3f#<ex> Y%.3f#<ey>; rotation %.3f#<rot> deg)
+  o140 else
+    (DEBUG, probe_corner: corner at X%.3f#<ex> Y%.3f#<ey>; rotation %.3f#<rot> deg)
+  o140 endif
 
   M72
 

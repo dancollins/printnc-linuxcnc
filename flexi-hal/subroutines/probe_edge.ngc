@@ -1,21 +1,27 @@
-; probe_edge - step out past a face, step down, probe back in towards it, and
+; probe_edge - step out past a face, drop, probe back in towards it, and
 ; return to the start. Used by probe_x, probe_y and the macros; not meant to
 ; be called on its own.
 ;
-;   o<probe_edge> call [axis] [step_out] [step_down] [touches]
-;   axis       0 = X, 1 = Y
-;   step_out   signed distance to step out along the axis before probing.
-;              Its sign is the side of the face the probe is on: +5 steps
-;              to +5 and probes back towards -.
-;   step_down  how far to drop below the start Z before probing
-;   touches    measuring touches, as probe_axis (0 or left out = default)
+;   o<probe_edge> call [axis] [step_out] [depth] [touches] [seek]
+;   axis      0 = X, 1 = Y
+;   step_out  signed distance to step out along the axis before probing.
+;             Its sign is the side of the face the probe is on: +5 steps
+;             to +5 and probes back towards -.
+;   depth     how far below the start Z to probe (the caller resolves the
+;             default)
+;   touches   measuring touches, as probe_axis (0 = default)
+;   seek      how far to search back in (0 = [PROBE]MAX_SEEK)
 ;
 ; Returns the face position (current work coordinates, corrected for the
-; stylus radius: #<_probe_dx> / 2 probing along X, #<_probe_dy> / 2 along Y) in #<_value>, and #<_probe_err> as probe_axis.
-; On success, and after a miss, it ends back at the start X, Y and Z; when
-; the probe is left touching it doesn't move.
+; stylus radius: #<_probe_dx> / 2 probing along X, #<_probe_dy> / 2 along Y)
+; in #<_value>, and #<_probe_err> as probe_axis.
 ;
-; The caller sets G21 G90 G94. The step out and step down use G1 at
+; Moves: out at the start height, down, probe in, then back out to the
+; step-out position before rising (never rising right beside the face),
+; up to the start height, and back to the start. After a miss it retreats
+; the same way; when the probe is left touching it doesn't move.
+;
+; The caller sets G21 G90 G94. The step out and drop use G1 at
 ; [PROBE]MOVE_FEED, so a probe that hits something on the way trips at a
 ; gentle speed (LinuxCNC stops with "probe tripped during non-probe move").
 
@@ -42,25 +48,31 @@ o<probe_edge> sub
   o110 endif
   G1 Z[#<z0> - #<down>] F#<_ini[PROBE]MOVE_FEED>
 
-  o<probe_axis> call [#<axis>] [#<dir>] [0] [#4]
+  o<probe_axis> call [#<axis>] [#<dir>] [#5] [#4]
   #<contact> = #<_value>
 
   o120 if [[#<_probe_err> EQ 2] OR [#<_probe_err> EQ 3]]
     o<probe_edge> return [0]
   o120 endif
 
+  ; Back out to the step-out position, then up, then home.
+  o130 if [#<axis> EQ 0]
+    G0 X[#<x0> + #<out>]
+  o130 else
+    G0 Y[#<y0> + #<out>]
+  o130 endif
   G0 Z#<z0>
   G0 X#<x0> Y#<y0>
 
-  o130 if [#<_probe_err> NE 0]
+  o140 if [#<_probe_err> NE 0]
     o<probe_edge> return [0]
-  o130 endif
-
-  o140 if [#<axis> EQ 0]
-    #<r> = [#<_probe_dx> / 2]
-  o140 else
-    #<r> = [#<_probe_dy> / 2]
   o140 endif
+
+  o150 if [#<axis> EQ 0]
+    #<r> = [#<_probe_dx> / 2]
+  o150 else
+    #<r> = [#<_probe_dy> / 2]
+  o150 endif
 
 o<probe_edge> endsub [#<contact> + #<dir> * #<r>]
 M2

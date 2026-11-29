@@ -1,36 +1,40 @@
 ; probe_corner_in - find the two walls of an inside corner (a pocket
 ; corner, a fixture stop) and set X0 Y0 there.
 ;
-;   o<probe_corner_in> call [corner] [along] [report]
+;   o<probe_corner_in> call [corner] [along] [depth] [report]
 ;
-;   corner  which corner of the pocket, clockwise seen from above with the
-;           front (-Y) towards you (0 or left out = front-left):
+;   corner  which corner of the open space, clockwise seen from above with
+;           the front (-Y) towards you (0 or left out = front-left):
 ;             0  front-left   (walls on the X- and Y- sides)
 ;             1  back-left    (X-, Y+)
 ;             2  back-right   (X+, Y+)
 ;             3  front-right  (X+, Y-)
 ;   along   how far to step away from the corner along each wall before
 ;           probing it, to clear a corner radius (0 or left out = 5 mm)
+;   depth   how far below the start height to probe (0 or left out =
+;           [PROBE]DEPTH)
 ;   report  0 or left out: set X0 Y0 of the active work offset at the
 ;           corner (Z isn't changed); 1: only report it
 ;
-; Start with the probe (T99) loaded, inside the corner at the depth to probe
-; at, within a few mm of both walls (it searches [PROBE]MAX_SEEK). From
-; there ("home"):
-;   1. step along the X wall (away from the corner in Y), probe the X wall,
-;      back home;
-;   2. step along the Y wall (away from the corner in X), probe the Y wall,
-;      back home.
-; The corner (where the two walls meet, before any zeroing) is left in
-; #<_probe_x> and #<_probe_y>. Modal state is restored on every way out.
+; Start with the probe (T99) loaded, over the corner, within a few mm of
+; both walls (it searches [PROBE]MAX_SEEK), clear of the wall tops. For
+; each wall it moves along it (away from the corner) at the start height,
+; drops depth, probes the wall, backs away to where it dropped, rises, and
+; returns to the start. The corner (where the two walls meet, before any
+; zeroing) is left in #<_probe_x> and #<_probe_y>. Modal state is restored
+; on every way out.
 
 o<probe_corner_in> sub
 
   #<corner> = #1
   #<along>  = #2
+  #<depth>  = #3
   o100 if [#<along> LE 0]
     #<along> = 5
   o100 endif
+  o105 if [#<depth> LE 0]
+    #<depth> = #<_ini[PROBE]DEPTH>
+  o105 endif
 
   ; Direction from the probe to the walls at this corner.
   o110 if [#<corner> EQ 0]
@@ -56,32 +60,39 @@ o<probe_corner_in> sub
 
   #<x0> = #<_x>
   #<y0> = #<_y>
+  #<z0> = #<_z>
 
-  ; 1. X wall: along it (away from the corner in Y), then probe towards it
+  ; 1. X wall: along it (away from the corner in Y), down, probe towards it
   G1 Y[#<y0> - #<sy> * #<along>] F#<_ini[PROBE]MOVE_FEED>
+  G1 Z[#<z0> - #<depth>] F#<_ini[PROBE]MOVE_FEED>
   o<probe_axis> call [0] [#<sx>]
   o120 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call
   o120 endif
   #<wx> = [#<_value> + #<sx> * #<_probe_dx> / 2]
-  G0 X#<x0> Y#<y0>
+  G0 X#<x0>
+  G0 Z#<z0>
+  G0 Y#<y0>
 
-  ; 2. Y wall: along it (away from the corner in X), then probe towards it
+  ; 2. Y wall: along it (away from the corner in X), down, probe towards it
   G1 X[#<x0> - #<sx> * #<along>] F#<_ini[PROBE]MOVE_FEED>
+  G1 Z[#<z0> - #<depth>] F#<_ini[PROBE]MOVE_FEED>
   o<probe_axis> call [1] [#<sy>]
   o130 if [#<_probe_err> NE 0]
     M72
     o<probe_abort> call
   o130 endif
   #<wy> = [#<_value> + #<sy> * #<_probe_dy> / 2]
-  G0 X#<x0> Y#<y0>
+  G0 Y#<y0>
+  G0 Z#<z0>
+  G0 X#<x0>
 
   #<_probe_x> = #<wx>
   #<_probe_y> = #<wy>
   #<rot> = #[5230 + 20 * [#5220 - 1]]   ; rotation of the active offset (probe_angle)
 
-  o140 if [#3 EQ 0]
+  o140 if [#4 EQ 0]
     G10 L20 P0 X[#<_x> - #<wx>] Y[#<_y> - #<wy>]
     (DEBUG, probe_corner_in: X0 Y0 set at the corner, was X%.3f#<wx> Y%.3f#<wy>; rotation %.3f#<rot> deg)
   o140 else

@@ -5,13 +5,14 @@
 ;
 ;   pin_dia  required: the pin's measured diameter (mm). For a shoulder bolt,
 ;            measure the shoulder and give that, not the nominal size.
-;   depth    how far below the pin's top to probe (0 or left out = 3 mm)
+;   depth    how far below the start height to probe (0 or left out =
+;            [PROBE]DEPTH)
 ;   touches  measuring touches on each face (0 or left out =
 ;            [PROBE]CAL_TOUCHES)
 ;
 ; Hold the pin upright (in the vise, say). Start with the probe (T99)
 ; loaded the way you normally load it, above the pin, roughly centred, a
-; few mm above its top. It measures the pin like probe_boss (without
+; little above its top. It measures the pin like probe_boss (without
 ; changing any offsets) and corrects each diameter by the difference
 ; between the measured and the real size:
 ;   #3001  probing along X
@@ -34,7 +35,7 @@ o<probe_calibrate> sub
     (abort, probe_calibrate: give the pin's measured diameter, e.g. o<probe_calibrate> call [6.012])
   o100 endif
   o110 if [#<depth> LE 0]
-    #<depth> = 3
+    #<depth> = #<_ini[PROBE]DEPTH>
   o110 endif
   o115 if [#<touches> LE 0]
     #<touches> = #<_ini[PROBE]CAL_TOUCHES>

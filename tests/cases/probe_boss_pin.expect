@@ -1,5 +1,5 @@
 FAKE probe
-MATCH probe_boss: centre X20\.000 Y15\.000, size X6\.000 Y6\.000, top Z10\.000
+MATCH probe_boss: centre X20\.000 Y15\.000, size X6\.000 Y6\.000
 COUNT 3 SET_G5X_OFFSET\(1,
 NOMATCH abort
 MAXPROBE 10

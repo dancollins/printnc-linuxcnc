@@ -57,40 +57,65 @@ MDI, so they work under any LinuxCNC UI. The probing routines refuse to run
 unless T99 is loaded, so they can't be started with a cutter in the spindle,
 and every routine leaves G90/G91 and the feed as it found them.
 
-Arguments are positional and optional unless marked required; a missing
-argument (or 0) means the default. The last argument is always `report`:
-left out, the routine sets the active work offset; `1` only reports what it
-measured (in the Axis message area, and in `#<_probe_x>`, `#<_probe_y>`,
-`#<_probe_z>`, `#<_probe_size_x>`, `#<_probe_size_y>`). Every probing move
-searches up to `[PROBE]MAX_SEEK` (10 mm), so start that close. Feeds are in
-the `[PROBE]` section of `remora-flexi.ini`.
+### How the routines work
+
+- **Z and X/Y are separate.** `probe_z` is the only routine that probes
+  down or sets Z0. Every other routine works in X/Y and leaves Z0 alone.
+- **Start above the feature.** Jog over the feature (its centre, or the
+  corner, or the first point) at a height that clears everything nearby.
+  The routine drops `depth` below that start height wherever it probes a
+  face or wall, moves at the start height everywhere else, backs away from
+  a face before rising, and ends back at the start height. `depth` left out
+  (or 0) is `[PROBE]DEPTH`, 5 mm.
+- **Sizes tell it where to look.** A size given to `probe_boss`,
+  `probe_web`, `probe_hole` or `probe_slot` says where each surface should
+  be: the routine moves quickly to within `[PROBE]TOLERANCE` (5 mm) of it,
+  then searches at most 2 x `TOLERANCE`. So the size and your start may
+  each be out by up to 5 mm. For holes and slots a size of 0 means unknown:
+  it searches `[PROBE]MAX_SEEK` (10 mm) each way from the start.
+- **Arguments are positional;** a missing one (or 0) means the default, so
+  to give a later one, fill in the earlier ones. The last is always
+  `report`: left out, the routine sets the active work offset; `1` only
+  reports what it measured (in the Axis message area, and in `#<_probe_x>`,
+  `#<_probe_y>`, `#<_probe_z>`, `#<_probe_size_x>`, `#<_probe_size_y>`).
+- **Corners** are numbered clockwise seen from above with the front (-Y)
+  towards you: 0 front-left, 1 back-left, 2 back-right, 3 front-right. For
+  an inside corner that's the corner of the open space the probe is in.
+
+Settings are in the `[PROBE]` section of `remora-flexi.ini`.
 
 | Routine | Use |
 |---|---|
-| `o<probe_z> call [retract] [report]` | Probe down onto the stock and set Z0 at the surface. Start a few mm above it. Ends `retract` above the surface (default 5 mm). |
-| `o<probe_x> call [step_out] [step_down] [report]` | Find one face perpendicular to X and set X0 there. Start above the stock, inside the face. It steps out by `step_out` (required, signed: `+5` for a face on the +X side of the stock, `-5` for the -X side), down by `step_down`, probes back in, and returns to the start. |
-| `o<probe_y> call [step_out] [step_down] [report]` | The same for Y. |
-| `o<probe_corner> call [corner] [depth] [report]` | Set X0 Y0 Z0 at an outside corner. `corner`, clockwise seen from above with the front (-Y) towards you: 0 front-left (default), 1 back-left, 2 back-right, 3 front-right. Jog the probe over the corner to within a couple of mm, a few mm above the top. It probes the top 5 mm in, then each face 5 mm along from the corner, `depth` below the top (default 3 mm). After the top it moves at `[PROBE]CLEARANCE` (1 mm) above it, so the start height doesn't matter, and it ends there over the start: Z1 once Z0 is set. |
-| `o<probe_corner_in> call [corner] [along] [report]` | Set X0 Y0 at an inside corner: a pocket corner or a fixture stop. `corner` numbered as for `probe_corner` (0 front-left: walls on the X- and Y- sides). Start inside the corner at the depth to probe, within a few mm of both walls. It probes each wall `along` mm (default 5) away from the corner, to clear a corner radius, and returns to the start. Z isn't changed. |
-| `o<probe_angle> call [axis] [step_out] [step_down] [spacing] [points] [report]` | Square up skewed stock: probe several points along one face and rotate the active work offset so the face runs along the axis. `axis` 0 for a face running along Y (a left or right side), 1 for a face running along X (the front or back). `step_out` and `step_down` as `probe_x`/`probe_y`; `spacing` (required, signed) between points; `points` 2-20 (default 3). Start at the first point as for `probe_x`/`probe_y`. Reports the face's angle, the new rotation, and how straight the face is. See below. |
-| `o<probe_boss> call [size_x] [size_y] [depth] [report]` | Set X0 Y0 at the centre of a round or rectangular boss. `size_x` (required) is its rough size, `size_y` defaults to `size_x`. Start above it, roughly centred. Probes the top, then (at `CLEARANCE` above it) both X faces, both Y faces, and X again now Y is centred. Reports the measured sizes. |
-| `o<probe_hole> call [size_x] [size_y] [report]` | Set X0 Y0 at the centre of a hole or a rectangular pocket. Start inside it at the depth to probe, roughly centred. `size_x` and `size_y` are its rough sizes (`size_y` defaults to `size_x`; for a round hole just give the diameter): it searches half the size plus 5 mm each way. Left out, it searches `MAX_SEEK` (10 mm) each way. Reports the measured sizes. |
-| `o<probe_web> call [axis] [width] [depth] [report]` | Set X0 (`axis` 0) or Y0 (`axis` 1) at the centre of a web: the stock between two outside faces, such as stock width in a vise. `width` (required) is its rough width. Start above it, roughly centred; it probes the top, then each face `depth` below it (default 3 mm), and ends above the centre. Reports the width. |
-| `o<probe_slot> call [axis] [width] [report]` | Set X0 (`axis` 0) or Y0 (`axis` 1) at the centre of a slot: the gap between two inside walls. Start inside it at the depth to probe, roughly centred. `width` is its rough width (left out: search `MAX_SEEK` each way). Reports the width. |
+| `o<probe_z> call [retract] [report]` | Probe down onto the stock and set Z0 at the surface. Start a few mm above it (no more than `MAX_SEEK`). Ends `retract` above the surface (default 5 mm). |
+| `o<probe_x> call [step_out] [depth] [report]` | Find one face square to X (a left or right side) and set X0 there. Start above the stock, inside the face. `step_out` (required, signed) is how far to step out past the face; its sign is the side you're on: `-5` for the left face, `+5` for the right. |
+| `o<probe_y> call [step_out] [depth] [report]` | The same for a front (`-5`) or back (`+5`) face, setting Y0. |
+| `o<probe_corner> call [corner] [depth] [report]` | Set X0 Y0 at an outside corner. Start over the corner to within a couple of mm. It probes each face 5 mm along from the corner, stepping out `TOLERANCE` past it. |
+| `o<probe_corner_in> call [corner] [along] [depth] [report]` | Set X0 Y0 at an inside corner: a pocket corner or a fixture stop. Start over the corner, within a few mm of both walls. It probes each wall `along` mm (default 5) away from the corner, to clear a corner radius. |
+| `o<probe_boss> call [size_x] [size_y] [depth] [report]` | Set X0 Y0 at the centre of a round or rectangular boss. `size_x` (required) is its rough size in X (the diameter if round), `size_y` defaults to `size_x`. Start above it, roughly centred. Probes both X faces, both Y faces, and X again now Y is centred. Reports the measured sizes. |
+| `o<probe_hole> call [size_x] [size_y] [depth] [report]` | Set X0 Y0 at the centre of a hole or rectangular pocket. Sizes as `probe_boss` (0: unknown). Start above it, roughly centred. Reports the measured sizes. |
+| `o<probe_web> call [axis] [width] [depth] [report]` | Set X0 (`axis` 0) or Y0 (`axis` 1) at the centre of a web: the stock between two outside faces, such as stock width in a vise. `width` (required) is its rough width. Start above it, roughly centred, on the centre line in the other axis if the faces might be skewed. Reports the width. |
+| `o<probe_slot> call [axis] [width] [depth] [report]` | Set X0 (`axis` 0) or Y0 (`axis` 1) at the centre of a slot: the gap between two inside walls. `width` is its rough width (0: unknown). Start above it, roughly centred. Reports the width. |
+| `o<probe_angle> call [axis] [step_out] [depth] [spacing] [points] [report]` | Square up skewed stock: probe several points along one face and rotate the active work offset so the face runs along the axis. `axis` 0 for a face running along Y (a left or right side), 1 for a face running along X (the front or back). `step_out` as `probe_x`/`probe_y`; `spacing` (required, signed) is the distance between points, walking from the first; `points` 2-20 (default 3). Start at the first point as for `probe_x`/`probe_y`. Reports the face's angle, the new rotation, and how straight the face is. See below. |
 | `o<probe_calibrate> call [pin_dia] [depth] [touches]` | Measure the stylus's effective diameter on a pin of known size (required: a gauge pin, or a shoulder bolt's measured shoulder), separately for probing along X and along Y, and store them. Start above the pin, roughly centred, with the probe loaded the way you normally load it. Uses 3 measuring touches per face (`[PROBE]CAL_TOUCHES`). See below. |
 | `o<probe_runout> call [pin_dia] [n] [depth] [touches]` | Measure how far the stylus ball sits off the spindle axis, for dialling it in. `pin_dia` (required) as for `probe_calibrate`; `n` angles (default 8). Load the probe the way you normally do (that's 0°) and start as for `probe_calibrate`. It measures the pin, then asks you to turn the spindle clockwise by 360/n and press resume, round to 0° again (n + 1 measurements). Reports where the ball is at 0° (X, Y and distance, so which way to adjust it; a dial indicator would read twice that), the probe's own three-times-per-turn seat pattern, which can't be dialled out, and how well 0° repeats. Use 8 or more angles to separate the two; with 2 or 4 the runout includes the seat pattern. Changes nothing. |
 | `o<probe_ts_ref> call` | With the probe loaded: touch it on the toolsetter and store the reference. `M6 T99` does this automatically; run it by hand to re-measure. |
 | `o<tool_touchoff> call` | Measure the loaded tool on the toolsetter and apply its length. `M6` does this automatically; run it by hand to re-measure. |
 
+To check a face against the current zero rather than set it, use
+`probe_x`/`probe_y` with `report` = 1: jog to where the face should be
+(say 50 mm left of Y0), run it, and it prints where the face actually is in
+the current work coordinates.
+
 For stock clamped at an angle, run `probe_angle` first, then zero with
 `probe_corner` (or `probe_x`/`probe_y`). LinuxCNC rotates the work offset
-about its origin, so the angle has to be set before X0 Y0. G-code moves in
-that offset then follow the rotated axes. Spread the points
-as far apart as the face allows. A second run with `report` = 1 should show
-about 0. `probe_corner` prints the rotation in force, so a leftover angle
-from an earlier job shows up; clear it with `G10 L2 P0 R0`. For parts you
-make repeatedly, squaring the vise or a fixture stop is still better than
-relying on a stored angle.
+about its origin (in X/Y only), so the angle has to be set before X0 Y0.
+G-code moves in that offset then follow the rotated axes. Spread the points
+as far apart as the face allows; "straight to" shows how far the worst point
+is off the fitted line, so a rough face shows up there. A second run with
+`report` = 1 should show about 0. `probe_corner` prints the rotation in
+force, so a leftover angle from an earlier job shows up; clear it with
+`G10 L2 P0 R0`. For parts you make repeatedly, squaring the vise or a
+fixture stop is still better than relying on a stored angle.
 
 The X/Y routines correct for the stylus using its effective diameter: a
 2 mm ball trips a little before its surface really touches, and by
@@ -108,11 +133,15 @@ Each probed surface gets a fast touch and then one slow measuring touch
 (`[PROBE]TOUCHES`). `probe_calibrate` and `probe_runout` take 3 measuring
 touches on their full-diameter passes, average them, and measure again once
 (then stop) if they disagree by more than `[PROBE]MAX_SPREAD` (0.01 mm).
+Moves towards the part are at `[PROBE]MOVE_FEED` (1000 mm/min) rather than
+rapids, so a wrong size or start hits gently; moves into free air are
+rapids.
 
 The macros are built from smaller routines: `probe_axis` (one probing
-move), `probe_edge` (step out, down, probe a face, return), and helpers for
-pairs of faces. They don't change modes or offsets themselves and are not
-meant to be run from MDI.
+move along an axis: a fast touch and the measuring touches),
+`probe_edge` (step out, down, probe a face, back out and up), and helpers
+for pairs of faces and walls. They don't change modes or offsets themselves
+and are not meant to be run from MDI.
 
 ## Tests
 

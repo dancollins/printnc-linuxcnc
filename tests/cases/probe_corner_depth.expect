@@ -1,0 +1,20 @@
+FAKE probe
+# X face: along it at the start height, out past it, down 10, probe in
+MATCH STRAIGHT_FEED\(1\.5000, 4\.0000, 18\.0000,
+MATCH STRAIGHT_FEED\(-3\.5000, 4\.0000, 18\.0000,
+MATCH STRAIGHT_FEED\(-3\.5000, 4\.0000, 8\.0000,
+MATCH STRAIGHT_PROBE\([^,]*, 4\.0000, 8\.0000,
+# back out to where it dropped, then up, then home
+MATCH STRAIGHT_TRAVERSE\(-3\.5000, 4\.0000, 8\.0000,
+MATCH STRAIGHT_TRAVERSE\(-3\.5000, 4\.0000, 18\.0000,
+MATCH STRAIGHT_TRAVERSE\(1\.5000, -1\.0000, 18\.0000,
+# Y face the same way
+MATCH STRAIGHT_FEED\(6\.5000, -6\.0000, 8\.0000,
+MATCH STRAIGHT_TRAVERSE\(6\.5000, -6\.0000, 18\.0000,
+MATCH STRAIGHT_TRAVERSE\(1\.5000, -1\.0000, 18\.0000,
+MATCH corner at X-?0\.000 Y-?0\.000
+# two faces, a fast and a slow touch each, all at Z8: no Z probing
+COUNT 4 STRAIGHT_PROBE\([^,]*, [^,]*, 8\.0000,
+COUNT 4 STRAIGHT_PROBE
+NOMATCH abort
+MAXPROBE 10

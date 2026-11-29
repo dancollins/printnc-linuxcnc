@@ -1,5 +1,5 @@
-; probe_corner started too far out: the step in misses the block, so the
-; top probe finds nothing and it stops, with the caller's modes back.
+; probe_corner started too far from the corner: the X face probe finds
+; nothing within MAX_SEEK and it stops, with the caller's modes back.
 #<_sim_dia> = 2
 #<_sim_ball> = 2
 G21 G90 G10 L2 P1 X0 Y0 Z0

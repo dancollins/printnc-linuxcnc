@@ -2,7 +2,7 @@
 ; through them, and rotate the active work offset so that face is square to
 ; the axes (G10 L2 P0 R).
 ;
-;   o<probe_angle> call [axis] [step_out] [step_down] [spacing] [points] [report]
+;   o<probe_angle> call [axis] [step_out] [depth] [spacing] [points] [report]
 ;
 ;   axis       0: a face running along Y, i.e. a left or right side
 ;                 (probed in X, points spaced along Y)
@@ -10,7 +10,8 @@
 ;                 (probed in Y, points spaced along X)
 ;   step_out   required, as probe_x / probe_y: signed, the side of the
 ;              face you're on (+5 for a face on the + side of the stock)
-;   step_down  mm below the start Z to probe at (0 = at the start Z)
+;   depth      how far below the start height to probe (0 or left out =
+;              [PROBE]DEPTH)
 ;   spacing    required: distance between points along the face (mm,
 ;              signed: the direction to step from the first point)
 ;   points     how many points (0 or left out = 3; 2 to 20)
@@ -38,6 +39,9 @@ o<probe_angle> sub
   #<axis>    = #1
   #<out>     = #2
   #<down>    = #3
+  o105 if [#<down> LE 0]
+    #<down> = #<_ini[PROBE]DEPTH>
+  o105 endif
   #<spacing> = #4
   #<n>       = #5
   o100 if [[#<axis> NE 0] AND [#<axis> NE 1]]

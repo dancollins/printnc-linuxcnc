@@ -5,7 +5,7 @@
 
 	loadrt flexi PRU_base_freq=120000
 	loadrt estop_latch names=estop_latch
-	loadrt and2 names=estop_ok_and
+	loadrt and2 names=estop_ok_and,spindle_on_gate,spindle_fwd_gate,spindle_rev_gate,probe_spin
 
 
 # add the remora and motion functions to threads
@@ -28,10 +28,39 @@
 	net spindle-fb-scale-in vfd.spindle-speed-fb => spindle_fb_scale.in
 	net spindle-speed-fb spindle_fb_scale.out => spindle.0.speed-in
 	net spindle-at-speed vfd.spindle-at-speed => spindle.0.at-speed
-	net spindle-forward vfd.spindle-forward => spindle.0.forward
-	net spindle-reverse vfd.spindle-reverse => spindle.0.reverse
-	net spindle-on vfd.spindle-on => spindle.0.on
 	net spindle-comm-ok <= vfd.hycomm-ok
+
+# Never spin the probe. With T99 loaded (iocontrol.0.tool-number = 99) the
+# spindle's on/forward/reverse never reach the VFD, and a spindle start
+# (M3/M4, or loading T99 with the spindle on) aborts the program with a
+# message, like any other error. M3/M4 can't be remapped in LinuxCNC 2.9,
+# so this is done here, which also catches anything else that starts it.
+# If the probe has been taken out by hand, tell LinuxCNC with M61 Q0 G49.
+	loadrt conv_s32_float names=tool_number_f
+	loadrt wcomp names=probe_loaded
+	loadrt not names=probe_not_loaded
+	loadrt message names=probe_spin_msg messages="Spindle start refused: the probe T99 is loaded. Unload it with M6 or with M61 Q0 G49 if it is already out"
+	addf tool_number_f servo-thread
+	addf probe_loaded servo-thread
+	addf probe_not_loaded servo-thread
+	addf spindle_on_gate servo-thread
+	addf spindle_fwd_gate servo-thread
+	addf spindle_rev_gate servo-thread
+	addf probe_spin servo-thread
+	addf probe_spin_msg servo-thread
+	setp probe_loaded.min 98.5
+	setp probe_loaded.max 99.5
+	net tool-in-spindle iocontrol.0.tool-number => tool_number_f.in
+	net tool-in-spindle-f tool_number_f.out => probe_loaded.in
+	net probe-loaded probe_loaded.out => probe_not_loaded.in probe_spin.in1
+	net probe-not-loaded probe_not_loaded.out => spindle_on_gate.in1 spindle_fwd_gate.in1 spindle_rev_gate.in1
+	net spindle-on-cmd spindle.0.on => spindle_on_gate.in0 probe_spin.in0
+	net spindle-fwd-cmd spindle.0.forward => spindle_fwd_gate.in0
+	net spindle-rev-cmd spindle.0.reverse => spindle_rev_gate.in0
+	net spindle-on spindle_on_gate.out => vfd.spindle-on
+	net spindle-forward spindle_fwd_gate.out => vfd.spindle-forward
+	net spindle-reverse spindle_rev_gate.out => vfd.spindle-reverse
+	net probe-spin probe_spin.out => halui.abort probe_spin_msg.trigger
 
 # estop loopback, SPI comms enable and feedback
 	net user-enable-out iocontrol.0.user-enable-out => flexi.SPI-enable

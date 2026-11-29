@@ -50,7 +50,14 @@ M6 T1                 ; first tool: changed and touched off automatically
 ```
 
 If the probe is already in the spindle and LinuxCNC just needs telling (after
-a restart, say), `M61 Q99 G43 H99` sets it without any moves.
+a restart, say), `M61 Q99 G43 H99` sets it without any moves. If you take it
+out by hand, `M61 Q0 G49` tells LinuxCNC the spindle is empty.
+
+The spindle won't run with T99 loaded. In HAL, the spindle's on, forward and
+reverse never reach the VFD while the loaded tool is 99, and starting it
+(`M3`/`M4`, or loading T99 with it running) aborts the program with a
+"spindle start refused" message. So the probe can't be spun by mistake;
+if it has really been taken out, tell LinuxCNC with `M61 Q0 G49`.
 
 The routines are G-code subroutines in `flexi-hal/subroutines`, run from
 MDI, so they work under any LinuxCNC UI. The probing routines refuse to run

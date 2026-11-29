@@ -26,7 +26,6 @@ o<probe_ts_ref> sub
 
   G10 L1 P99 Z0        ; probe is the reference: length 0
   G43 H99
-  (DEBUG, probe_ts_ref: reference stored, probe trips the toolsetter at machine Z%.3f[#3000])
 
 o<probe_ts_ref> endsub
 M2

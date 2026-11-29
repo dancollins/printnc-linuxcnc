@@ -1,0 +1,21 @@
+; ts_blast - the toolsetter airblast (AUX1, motion.digital-out-00) for
+; [TOOLSENSOR]BLAST_TIME. Used by ts_probe; not meant to be called on its
+; own.
+;
+;   o<ts_blast> call
+;
+; M64/M65 switch the output straight away, and the M66 before each waits
+; for the moves before it to finish, so the air is on for exactly the dwell
+; wherever the tool is parked. (M62/M63 would wait for the next move, which
+; puts both on and off at the start of it: no blast.)
+
+o<ts_blast> sub
+
+  M66 P0 L0            ; wait for the moves before this to finish
+  M64 P0
+  G4 P#<_ini[TOOLSENSOR]BLAST_TIME>
+  M66 P0 L0            ; and for the dwell
+  M65 P0
+
+o<ts_blast> endsub
+M2

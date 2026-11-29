@@ -27,11 +27,11 @@ o<ts_probe> sub
   G53 G0 Z0                                                   ; up to Z max
   G53 G0 X#<_ini[TOOLSENSOR]X> Y#<_ini[TOOLSENSOR]Y>          ; over the toolsetter
 
-  ; Airblast. M62/M63 switch with the motion queue, so the dwell runs with
-  ; the air on and it goes off as the probing move starts.
-  M62 P0
-  G4 P#<_ini[TOOLSENSOR]BLAST_TIME>
-  M63 P0
+  ; Airblast (AUX1). M64/M65 switch straight away; the M66 before each
+  ; waits for the moves before it to finish, so the air is on for the dwell
+  ; over the toolsetter. (M62/M63 wait for the next move instead, so both
+  ; landed as the probing move started and it barely clicked.)
+  o<ts_blast> call
 
   ; Probing happens in the current coordinates, so convert the machine Z
   ; limit using the offset between machine and current Z (TLO, G5x, G92).
@@ -48,9 +48,7 @@ o<ts_probe> sub
 
   ; Blast again with the tool just above the toolsetter, to clear anything
   ; the first touch brought down (chips on a hairy tool) before measuring.
-  M62 P0
-  G4 P#<_ini[TOOLSENSOR]BLAST_TIME>
-  M63 P0
+  o<ts_blast> call
 
   M66 P0 L0
   o120 if [#5399 EQ 1]

@@ -2,13 +2,14 @@
 ;
 ;   o<probe_y> call [step_out] [depth] [report]
 ;
-; Start with the probe (T99) loaded, above the stock and inside the face.
-; The probe steps out by step_out (its sign is the side of the face you're
-; on: +5 for a face on the +Y side of the stock, -5 for one on the -Y side),
-; drops depth, probes back towards the face, then backs out, rises and returns
-; to the start.
+; Start with the probe (T99) loaded, over the face (the edge of the stock),
+; clear of the top. The probe steps out by step_out (its sign is the side of
+; the stock the face is on: +5 for a face on the +Y side, -5 for one on the
+; -Y side; make it more than how far off the edge you might be), drops
+; depth, probes back towards the face, then backs out, rises and returns to
+; the start.
 ;
-;   step_out   required, mm, signed; far enough to clear the face
+;   step_out   required, mm, signed: how far to step out past the face
 ;   depth      how far below the start height to probe (0 or left out =
 ;              [PROBE]DEPTH)
 ;   report     0 or left out: set Y0 of the active work offset at the face

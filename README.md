@@ -87,7 +87,7 @@ Settings are in the `[PROBE]` section of `remora-flexi.ini`.
 | Routine | Use |
 |---|---|
 | `o<probe_z> call [retract] [report]` | Probe down onto the stock and set Z0 at the surface. Start a few mm above it (no more than `MAX_SEEK`). Ends `retract` above the surface (default 5 mm). Report only: `o<probe_z> call [0] [1]`. |
-| `o<probe_x> call [step_out] [depth] [report]` | Find one face square to X (a left or right side) and set X0 there. Start above the stock, inside the face. `step_out` (required, signed) is how far to step out past the face; its sign is the side you're on: `-5` for the left face, `+5` for the right. |
+| `o<probe_x> call [step_out] [depth] [report]` | Find one face square to X (a left or right side) and set X0 there. Start over the face (the edge of the stock). `step_out` (required, signed) is how far to step out past it before dropping, so more than you might be off the edge; its sign is the side of the stock the face is on: `-5` for the left face, `+5` for the right. |
 | `o<probe_y> call [step_out] [depth] [report]` | The same for a front (`-5`) or back (`+5`) face, setting Y0. |
 | `o<probe_corner> call [corner] [along] [depth] [report]` | Set X0 Y0 at an outside corner. Start over the corner to within a couple of mm. It probes each face `along` mm (default 5) from the corner, stepping out `TOLERANCE` past it. |
 | `o<probe_corner_in> call [corner] [along] [depth] [report]` | Set X0 Y0 at an inside corner: a pocket corner or a fixture stop. Start over the corner (where the walls meet) to within `TOLERANCE`. For each wall it moves into the open space, `TOLERANCE` from the wall and `along` mm (default 5) from the corner to clear a corner radius, then drops and probes back. |

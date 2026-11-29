@@ -16,9 +16,9 @@
 ;   points     how many points (0 or left out = 3; 2 to 20)
 ;   report     0 or left out: set the rotation; 1: only report it
 ;
-; Start as for probe_x / probe_y, at the first point: above the stock,
-; inside the face, clear of the top. It steps out past the face, drops
-; depth, probes back in, backs out and rises; then, staying outside the
+; Start as for probe_x / probe_y, over the face at the first point, clear
+; of the top. It steps out past the face by step_out, drops depth, probes
+; back in, backs out and rises; then, staying outside the
 ; face at the start height, moves along by spacing to each further point,
 ; drops, probes, backs out and rises; and ends back at the start. Spread
 ; the points as far apart as the face allows: the angle is only as good as

@@ -5,12 +5,18 @@
 ;   o<ts_probe> call [probe]
 ;   (result in #<_value>, machine coordinates)
 ;
-; The toolsetter is selected for the measurement (see remora-flexi.hal),
-; so this measures the toolsetter's trip point, the probe's own included.
-; probe = 1 when touching off the probe (T99, from probe_ts_ref): after
-; measuring, it selects the probe for one more slow tap on the toolsetter,
-; which must trip the probe within [TOOLSENSOR]PROBE_CHECK past the
-; toolsetter's trip point, proving the probe is connected and working.
+; Cutting tools are measured on the toolsetter (selected, see
+; remora-flexi.hal), so this returns the toolsetter's trip point.
+; probe = 1 when touching off the probe (T99, from probe_ts_ref): the probe
+; is selected instead, so this returns the probe's own trip point on the
+; toolsetter - the same trip probe_z uses on the stock, so the reference
+; and Z0 agree. (With the toolsetter instead, the stylus has been pushed in
+; by however far it travels before the toolsetter trips, and the reference
+; is off by that much.) Then, without lifting, it switches to the
+; toolsetter and continues down until that trips too, at most
+; [TOOLSENSOR]PROBE_CHECK further, and reports the gap between the two
+; trips (#<_probe_ts_gap>). That proves both the probe and the toolsetter
+; work, and a gap that changes between loads shows something has.
 ;
 ; Goes to machine Z max first, then over the toolsetter, blows it clean with
 ; the airblast (AUX1 on motion.digital-out-00), and probes down no lower than
@@ -46,6 +52,11 @@ o<ts_probe> sub
   ; limit using the offset between machine and current Z (TLO, G5x, G92).
   #<off> = [#<_abs_z> - #<_z>]
 
+  ; Touching off the probe: measure the probe's own trip point.
+  o105 if [#1 EQ 1]
+    M64 P1                     ; select the probe
+  o105 endif
+
   G38.3 Z[#<_ini[TOOLSENSOR]Z_LIMIT> - #<off>] F#<_ini[TOOLSENSOR]FAST_FEED>
   o110 if [#5070 EQ 0]
     G53 G0 Z0
@@ -63,7 +74,7 @@ o<ts_probe> sub
     G53 G0 Z0
     o<ts_probe_end> call
     M72
-    (abort, ts_probe: toolsetter didn't release after the first touch)
+    (abort, ts_probe: didn't release after the first touch)
   o115 endif
 
   ; Blast again with the tool just above the toolsetter, to clear anything
@@ -89,7 +100,7 @@ o<ts_probe> sub
         G53 G0 Z0
         o<ts_probe_end> call
         M72
-        (abort, ts_probe: toolsetter still triggered after backing off)
+        (abort, ts_probe: still triggered after backing off)
       o120 endif
 
       G38.3 Z[#<_z> - #<_ini[PROBE]BACKOFF> - #<_ini[PROBE]RELEASE>] F#<_ini[TOOLSENSOR]SLOW_FEED>
@@ -106,7 +117,7 @@ o<ts_probe> sub
         G53 G0 Z0
         o<ts_probe_end> call
         M72
-        (abort, ts_probe: toolsetter didn't release after a measuring touch)
+        (abort, ts_probe: didn't release after a measuring touch)
       o150 endif
 
       #<sum> = [#<sum> + #<c>]
@@ -137,33 +148,46 @@ o<ts_probe> sub
 
   #<trip> = [#<sum> / #<touches>]
 
-  ; Touching off the probe: the toolsetter measurement is done; now a
-  ; final tap with the probe selected (see remora-flexi.hal) proves the
-  ; probe triggers. The tool is just above the toolsetter, which has let go.
-  ; With the toolsetter deselected only the probe can stop this move, so it
-  ; searches no further than [TOOLSENSOR]PROBE_CHECK past the toolsetter's
-  ; trip point, short of its overtravel switch.
+  ; Touching off the probe: touch the probe down once more and stay there,
+  ; then switch to the toolsetter and carry on down until it trips too. The
+  ; gap between the two trips is reported; the reference is the probe's.
   o240 if [#1 EQ 1]
     M66 P0 L0                  ; wait for the lift-off to finish
-    M66 P1 L0
-    o245 if [#5399 EQ 1]
+    G38.3 Z[#<_z> - #<_ini[PROBE]BACKOFF> - #<_ini[PROBE]RELEASE>] F#<_ini[TOOLSENSOR]SLOW_FEED>
+    o245 if [#5070 EQ 0]
       G53 G0 Z0
       o<ts_probe_end> call
       M72
-      (abort, ts_probe: the probe reads as touching before its check tap)
+      (abort, ts_probe: no contact on the probe's last touch)
     o245 endif
-    M64 P1                     ; select the probe
-    G38.3 Z[#<trip> - #<off> - #<_ini[TOOLSENSOR]PROBE_CHECK>] F#<_ini[TOOLSENSOR]SLOW_FEED>
-    #<tripped> = #5070
-    o250 if [#<tripped> EQ 1]
-      o<probe_axis_lift> call [2] [-1]
+    #<zp> = [#5063 + #<off>]
+
+    o<ts_probe_end> call       ; select the toolsetter
+    M66 P2 L0                  ; the toolsetter on its own input
+    o250 if [#5399 EQ 1]
+      ; It tripped before (or with) the probe: no gap to measure.
+      #<_probe_ts_gap> = 0
+      (DEBUG, ts_probe: the toolsetter tripped before the probe - reference at the probe trip Z%.3f#<trip>)
+    o250 else
+      G38.3 Z[#<_z> - #<_ini[TOOLSENSOR]PROBE_CHECK>] F#<_ini[TOOLSENSOR]SLOW_FEED>
+      o255 if [#5070 EQ 0]
+        G53 G0 Z0
+        o<ts_probe_end> call
+        M72
+        (abort, ts_probe: the toolsetter did not trip within [TOOLSENSOR]PROBE_CHECK after the probe)
+      o255 endif
+      #<_probe_ts_gap> = [#<zp> - [#5063 + #<off>]]
+      (DEBUG, ts_probe: reference at the probe trip Z%.3f#<trip>; the toolsetter trips %.3f#<_probe_ts_gap> mm further down)
     o250 endif
-    o<ts_probe_end> call       ; select the toolsetter again
-    o255 if [#<tripped> EQ 0]
+
+    ; Lift off the toolsetter (selected now) before going up.
+    o<probe_axis_lift> call [2] [-1]
+    o260 if [#<_probe_err> NE 0]
       G53 G0 Z0
+      o<ts_probe_end> call
       M72
-      (abort, ts_probe: the probe did not trigger on the toolsetter - check it is plugged in and working)
-    o255 endif
+      (abort, ts_probe: the toolsetter didn't release after the gap check)
+    o260 endif
   o240 endif
 
   G53 G0 Z0

@@ -163,9 +163,9 @@
 	# probe while it's selected (M64 P1). The 3D probing routines select it
 	# (probe_guard, after checking it reads clear) and select the toolsetter
 	# again when they finish (probe_disarm); on_abort does too. Tool
-	# touch-offs, the probe's own included, use the toolsetter, and the
-	# probe's touch-off then selects the probe for a final tap on the
-	# toolsetter to prove it's connected and working (ts_probe).
+	# touch-offs use the toolsetter. The probe's own touch-off (M6 T99)
+	# selects the probe, so its reference is the probe's trip point, then
+	# switches to the toolsetter to measure the gap to its trip (ts_probe).
 	loadrt or2 names=probe_or,probe_hold
 	addf probe_unselected servo-thread 2
 	addf probe_gate servo-thread 3

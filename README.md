@@ -93,14 +93,16 @@ and every routine leaves G90/G91 and the feed as it found them.
   and motion's probe signal is one or the other: the toolsetter normally,
   the probe while a probing routine has selected it. Each routine first
   checks the probe reads clear, selects it, and selects the toolsetter
-  again when it's done or stops. Tool touch-offs, the probe's own in
-  `M6 T99` included, measure the toolsetter. An unplugged probe reads the
-  same as one at rest, so `M6 T99` ends with a slow tap on the toolsetter
-  using the probe alone, which must trip the probe within
-  `[TOOLSENSOR]PROBE_CHECK` (1 mm) past the toolsetter's trip point; it
-  stops if it doesn't. Load the probe with `M6 T99`, not just `M61 Q99`,
-  when you want that check. An unplugged probe doesn't affect cutting-tool
-  touch-offs.
+  again when it's done or stops. Cutting tools are measured on the
+  toolsetter. The probe's own touch-off (`M6 T99`, or `probe_ts_ref`
+  after `M61 Q99`) measures the probe's trip point on the toolsetter, the
+  same trip `probe_z` uses on the stock, so the reference and Z0 agree;
+  then it switches to the toolsetter and carries on down until that trips
+  too (at most `[TOOLSENSOR]PROBE_CHECK`, 1 mm) and reports the gap between
+  the two. That proves both work (an unplugged probe reads the same as one
+  at rest, so this is where it's caught), and a gap that changes between
+  loads shows something has. An unplugged probe doesn't affect
+  cutting-tool touch-offs.
 
 Settings are in the `[PROBE]` section of `remora-flexi.ini`.
 

@@ -2,27 +2,30 @@
 ; through them, and rotate the active work offset so that face is square to
 ; the axes (G10 L2 P0 R).
 ;
-;   o<probe_angle> call [axis] [step_out] [depth] [spacing] [points] [report]
+;   o<probe_angle> call [face] [step_out] [depth] [spacing] [points] [report]
 ;
-;   axis       the axis to probe along, as probe_x / probe_y:
-;                0: probe in X, a left or right face (points spaced along Y)
-;                1: probe in Y, the front or back face (points spaced along X)
-;   step_out   required, as probe_x / probe_y: signed, the side of the
-;              face you're on (+5 for a face on the + side of the stock)
+;   face       which face of the stock, clockwise seen from above with the
+;              front (-Y) towards you, like probe_corner's corners:
+;                0  front  (probed in Y, points spaced along X)
+;                1  left   (probed in X, points spaced along Y)
+;                2  back   (probed in Y, points spaced along X)
+;                3  right  (probed in X, points spaced along Y)
+;   step_out   how far to step out past the face before dropping (mm; the
+;              sign doesn't matter; 0 or left out = [PROBE]TOLERANCE)
 ;   depth      how far below the start height to probe (0 or left out =
 ;              [PROBE]DEPTH)
 ;   spacing    required: distance between points along the face (mm,
-;              signed: the direction to step from the first point)
+;              signed in machine terms: + walks towards +X along the front
+;              or back, towards +Y along the left or right)
 ;   points     how many points (0 or left out = 3; 2 to 20)
 ;   report     0 or left out: set the rotation; 1: only report it
 ;
-; Start as for probe_x / probe_y, over the face at the first point, clear
-; of the top. It steps out past the face by step_out, drops depth, probes
-; back in, backs out and rises; then, staying outside the
-; face at the start height, moves along by spacing to each further point,
-; drops, probes, backs out and rises; and ends back at the start. Spread
-; the points as far apart as the face allows: the angle is only as good as
-; span / probing repeatability.
+; Start over the face at the first point, clear of the top. It steps out
+; past the face by step_out, drops depth, probes back in, backs out and
+; rises; then, staying outside the face at the start height, moves along
+; by spacing to each further point, drops, probes, backs out and rises; and
+; ends back at the start. Spread the points as far apart as the face
+; allows: the angle is only as good as span / probing repeatability.
 ;
 ; Run it before zeroing: LinuxCNC rotates about the work offset's origin,
 ; so set the angle first, then probe_corner (or probe_x / probe_y) for X0
@@ -38,22 +41,36 @@
 
 o<probe_angle> sub
 
-  #<axis>    = #1
-  #<out>     = #2
+  #<face>    = #1
+  #<out>     = ABS[#2]
+  o95 if [#<out> EQ 0]
+    #<out> = #<_ini[PROBE]TOLERANCE>
+  o95 endif
   #<down>    = #3
   o105 if [#<down> LE 0]
     #<down> = #<_ini[PROBE]DEPTH>
   o105 endif
   #<spacing> = #4
   #<n>       = #5
-  o100 if [[#<axis> NE 0] AND [#<axis> NE 1]]
-    (abort, probe_angle: axis must be 0 to probe in X, a left or right face, or 1 to probe in Y, the front or back)
+  ; The face sets the probing axis and which side of the stock it's on.
+  o100 if [#<face> EQ 0]
+    #<axis> = 1
+    #<side> = -1
+  o100 elseif [#<face> EQ 1]
+    #<axis> = 0
+    #<side> = -1
+  o100 elseif [#<face> EQ 2]
+    #<axis> = 1
+    #<side> = 1
+  o100 elseif [#<face> EQ 3]
+    #<axis> = 0
+    #<side> = 1
+  o100 else
+    (abort, probe_angle: face must be 0-3: 0 front, 1 left, 2 back, 3 right)
   o100 endif
-  o110 if [#<out> EQ 0]
-    (abort, probe_angle: give step_out, e.g. o<probe_angle> call [1] [-5] [3] [40])
-  o110 endif
+  #<out> = [#<side> * #<out>]
   o120 if [#<spacing> EQ 0]
-    (abort, probe_angle: give the spacing between points, e.g. o<probe_angle> call [1] [-5] [3] [40])
+    (abort, probe_angle: give the spacing between points, e.g. o<probe_angle> call [0] [5] [5] [20])
   o120 endif
   o130 if [#<n> EQ 0]
     #<n> = 3

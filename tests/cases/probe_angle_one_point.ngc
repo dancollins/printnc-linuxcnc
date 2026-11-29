@@ -1,4 +1,4 @@
 ; probe_angle needs at least two points
 G21 G90
-o<probe_angle> call [1] [-5] [3] [40] [1]
+o<probe_angle> call [0] [5] [3] [40] [1]
 M2

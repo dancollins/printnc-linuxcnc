@@ -1,0 +1,15 @@
+; probe_angle on the back face (face 2) of a block turned 0.5 deg
+; counterclockwise, report only: steps out to +Y, probes towards -Y, 0.5 deg.
+#<_sim_dia> = 2
+#<_sim_ball> = 2
+G21 G90 G10 L2 P1 X0 Y0 Z0 R0
+#<_sim_part> = 1
+#<_sim_x0> = 0
+#<_sim_x1> = 100
+#<_sim_y0> = 0
+#<_sim_y1> = 60
+#<_sim_top> = 10
+#<_sim_skew> = 0.5
+G0 X10 Y59 Z12
+o<probe_angle> call [2] [5] [3] [40] [3] [1]
+M2

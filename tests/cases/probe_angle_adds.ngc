@@ -12,5 +12,5 @@ G21 G90 G10 L2 P1 X0 Y0 Z0 R0
 #<_sim_skew> = 0.5
 G10 L2 P1 R2
 G0 X10 Y3 Z12
-o<probe_angle> call [1] [-5] [3] [40]
+o<probe_angle> call [0] [5] [3] [40]
 M2

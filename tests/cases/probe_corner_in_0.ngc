@@ -1,4 +1,5 @@
-; probe_corner_in 0 (front-left) in a pocket X5..65 Y3..43: probes the X-
+; probe_corner_in 0 (front-left) in a pocket X5..65 Y3..43, started over the
+; corner: moves into the open space (TOLERANCE from each wall, 5 along), probes the X-
 ; and Y- walls away from the corner and sets X0 Y0 at (5, 3).
 #<_sim_dia> = 2
 #<_sim_ball> = 2
@@ -9,6 +10,6 @@ G21 G90 G10 L2 P1 X0 Y0 Z0
 #<_sim_y0> = 3
 #<_sim_y1> = 43
 #<_sim_top> = 10
-G0 X7 Y4.5 Z-5
+G0 X6 Y4 Z0
 o<probe_corner_in> call [0]
 M2

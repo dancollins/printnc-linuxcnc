@@ -9,6 +9,6 @@ G21 G90 G10 L2 P1 X0 Y0 Z0
 #<_sim_y0> = 3
 #<_sim_y1> = 43
 #<_sim_top> = 10
-G0 X62.5 Y41 Z-5
+G0 X64 Y42 Z0
 o<probe_corner_in> call [2] [0] [0] [1]
 M2

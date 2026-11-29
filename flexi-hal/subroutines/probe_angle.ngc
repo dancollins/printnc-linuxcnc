@@ -4,10 +4,9 @@
 ;
 ;   o<probe_angle> call [axis] [step_out] [depth] [spacing] [points] [report]
 ;
-;   axis       0: a face running along Y, i.e. a left or right side
-;                 (probed in X, points spaced along Y)
-;              1: a face running along X, i.e. the front or back
-;                 (probed in Y, points spaced along X)
+;   axis       the axis to probe along, as probe_x / probe_y:
+;                0: probe in X, a left or right face (points spaced along Y)
+;                1: probe in Y, the front or back face (points spaced along X)
 ;   step_out   required, as probe_x / probe_y: signed, the side of the
 ;              face you're on (+5 for a face on the + side of the stock)
 ;   depth      how far below the start height to probe (0 or left out =
@@ -18,9 +17,12 @@
 ;   report     0 or left out: set the rotation; 1: only report it
 ;
 ; Start as for probe_x / probe_y, at the first point: above the stock,
-; inside the face. It probes there, steps along by spacing for each further
-; point, and ends back at the start. Spread the points as far apart as the
-; face allows: the angle is only as good as span / probing repeatability.
+; inside the face, clear of the top. It steps out past the face, drops
+; depth, probes back in, backs out and rises; then, staying outside the
+; face at the start height, moves along by spacing to each further point,
+; drops, probes, backs out and rises; and ends back at the start. Spread
+; the points as far apart as the face allows: the angle is only as good as
+; span / probing repeatability.
 ;
 ; Run it before zeroing: LinuxCNC rotates about the work offset's origin,
 ; so set the angle first, then probe_corner (or probe_x / probe_y) for X0
@@ -45,7 +47,7 @@ o<probe_angle> sub
   #<spacing> = #4
   #<n>       = #5
   o100 if [[#<axis> NE 0] AND [#<axis> NE 1]]
-    (abort, probe_angle: axis must be 0 for a face along Y, a left or right side, or 1 for a face along X, the front or back)
+    (abort, probe_angle: axis must be 0 to probe in X, a left or right face, or 1 to probe in Y, the front or back)
   o100 endif
   o110 if [#<out> EQ 0]
     (abort, probe_angle: give step_out, e.g. o<probe_angle> call [1] [-5] [3] [40])
@@ -67,24 +69,49 @@ o<probe_angle> sub
 
   #<x0> = #<_x>
   #<y0> = #<_y>
+  #<z0> = #<_z>
 
+  ; Probing direction (back towards the face) and stylus radius
+  o150 if [#<out> GT 0]
+    #<dir> = -1
+  o150 else
+    #<dir> = 1
+  o150 endif
+  o160 if [#<axis> EQ 0]
+    #<r> = [#<_probe_dx> / 2]
+    #<outpos> = [#<x0> + #<out>]   ; outside the face, in X
+  o160 else
+    #<r> = [#<_probe_dy> / 2]
+    #<outpos> = [#<y0> + #<out>]   ; outside the face, in Y
+  o160 endif
+
+  ; Out past the face at the start height; then for each point: along
+  ; (outside the face), down, probe in, back out, up.
   ; Each point: a = position along the face, f = face position across it.
   #<i> = 0
   o200 while [#<i> LT #<n>]
     o210 if [#<axis> EQ 0]
-      G1 Y[#<y0> + #<i> * #<spacing>] F#<_ini[PROBE]MOVE_FEED>
+      G1 X#<outpos> Y[#<y0> + #<i> * #<spacing>] F#<_ini[PROBE]MOVE_FEED>
       #[4001 + #<i>] = #<_y>
     o210 else
-      G1 X[#<x0> + #<i> * #<spacing>] F#<_ini[PROBE]MOVE_FEED>
+      G1 X[#<x0> + #<i> * #<spacing>] Y#<outpos> F#<_ini[PROBE]MOVE_FEED>
       #[4001 + #<i>] = #<_x>
     o210 endif
+    G1 Z[#<z0> - #<down>] F#<_ini[PROBE]MOVE_FEED>
 
-    o<probe_edge> call [#<axis>] [#<out>] [#<down>]
+    o<probe_axis> call [#<axis>] [#<dir>]
     o220 if [#<_probe_err> NE 0]
       M72
       o<probe_abort> call
     o220 endif
-    #[4021 + #<i>] = #<_value>
+    #[4021 + #<i>] = [#<_value> + #<dir> * #<r>]
+
+    o230 if [#<axis> EQ 0]
+      G0 X#<outpos>
+    o230 else
+      G0 Y#<outpos>
+    o230 endif
+    G0 Z#<z0>
 
     #<i> = [#<i> + 1]
   o200 endwhile

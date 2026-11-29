@@ -2,7 +2,7 @@
 ; set X0 Y0 there. Z0 is probe_z's job: run it wherever suits, such as the
 ; middle of the part.
 ;
-;   o<probe_corner> call [corner] [depth] [report]
+;   o<probe_corner> call [corner] [along] [depth] [report]
 ;
 ;   corner  which corner, clockwise seen from above with the front (-Y)
 ;           towards you (0 or left out = front-left):
@@ -10,6 +10,8 @@
 ;             1  back-left    (X-, Y+)
 ;             2  back-right   (X+, Y+)
 ;             3  front-right  (X+, Y-)
+;   along   how far along each face from the corner to probe it (0 or left
+;           out = 5 mm)
 ;   depth   how far below the start height to probe the faces (0 or left
 ;           out = [PROBE]DEPTH)
 ;   report  0 or left out: set X0 Y0 of the active work offset at the
@@ -17,7 +19,7 @@
 ;
 ; Start with the probe (T99) loaded, over the corner to within a couple of
 ; mm, clear of the top. From there ("home"), at the start height:
-;   1. step ALONG the X face (in Y, onto the stock), step out past the face
+;   1. step `along` the X face (in Y, onto the stock), step out past the face
 ;      by [PROBE]TOLERANCE, drop depth, probe back in, back out, up, home;
 ;   2. the same for the Y face.
 ; The corner (before any zeroing) is left in #<_probe_x> and #<_probe_y>.
@@ -25,10 +27,12 @@
 
 o<probe_corner> sub
 
-  #<ALONG> = 5         ; from home along a face, so the probe is beside it
-
   #<corner> = #1
-  #<depth>  = #2
+  #<ALONG>  = #2
+  #<depth>  = #3
+  o95 if [#<ALONG> LE 0]
+    #<ALONG> = 5
+  o95 endif
   o100 if [#<depth> LE 0]
     #<depth> = #<_ini[PROBE]DEPTH>
   o100 endif
@@ -83,7 +87,7 @@ o<probe_corner> sub
   #<_probe_y> = #<ey>
   #<rot> = #[5230 + 20 * [#5220 - 1]]   ; rotation of the active offset (probe_angle)
 
-  o140 if [#3 EQ 0]
+  o140 if [#4 EQ 0]
     G10 L20 P0 X[#<_x> - #<ex>] Y[#<_y> - #<ey>]
     (DEBUG, probe_corner: X0 Y0 set at the corner, was X%.3f#<ex> Y%.3f#<ey>; rotation %.3f#<rot> deg)
   o140 else

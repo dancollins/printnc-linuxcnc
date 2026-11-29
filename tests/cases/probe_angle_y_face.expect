@@ -1,8 +1,18 @@
 FAKE probe
+# out past the front face (Y-2) at the start height, down 3, probe in
+MATCH STRAIGHT_FEED\(10\.0000, -2\.0000, 12\.0000,
+MATCH STRAIGHT_FEED\(10\.0000, -2\.0000, 9\.0000,
 MATCH STRAIGHT_PROBE\(10\.0000,
+# back out, up, then along to the next point staying outside the face
+MATCH STRAIGHT_TRAVERSE\(10\.0000, -2\.0000, 9\.0000,
+MATCH STRAIGHT_TRAVERSE\(10\.0000, -2\.0000, 12\.0000,
+MATCH STRAIGHT_FEED\(50\.0000, -2\.0000, 12\.0000,
 MATCH STRAIGHT_PROBE\(50\.0000,
+MATCH STRAIGHT_FEED\(90\.0000, -2\.0000, 12\.0000,
 MATCH STRAIGHT_PROBE\(90\.0000,
+# back to the start only at the end (the other one is the test's own first move)
 MATCH STRAIGHT_TRAVERSE\(10\.0000, 3\.0000, 12\.0000,
+COUNT 2 STRAIGHT_TRAVERSE\(10\.0000, 3\.0000, 12\.0000,
 MATCH SET_XY_ROTATION\(0\.5000\)
 MATCH face at 0\.500 deg over 3 points, straight to 0\.000 mm; rotation 0\.000 -> 0\.500 deg
 COUNT 2 STRAIGHT_PROBE\(90\.0000,

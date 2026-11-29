@@ -1,10 +1,16 @@
 FAKE probe
-# X wall: 5 mm away from the corner in Y, probing towards -X
-MATCH STRAIGHT_FEED\(7\.0000, 9\.5000, -5\.0000,
-MATCH STRAIGHT_PROBE\(6\.0000, 9\.5000,
-# Y wall: 5 mm away from the corner in X, probing towards -Y
-MATCH STRAIGHT_FEED\(12\.0000, 4\.5000, -5\.0000,
-MATCH STRAIGHT_PROBE\(12\.0000, 4\.0000,
+# X wall: into the open space at the start height (5 from the wall, 5 along),
+# down, probe towards -X, back to where it dropped, up
+MATCH STRAIGHT_FEED\(11\.0000, 9\.0000, 0\.0000,
+MATCH STRAIGHT_FEED\(11\.0000, 9\.0000, -5\.0000,
+MATCH STRAIGHT_PROBE\(6\.0000, 9\.0000, -5\.0000,
+MATCH STRAIGHT_TRAVERSE\(11\.0000, 9\.0000, -5\.0000,
+MATCH STRAIGHT_TRAVERSE\(11\.0000, 9\.0000, 0\.0000,
+MATCH STRAIGHT_TRAVERSE\(6\.0000, 4\.0000, 0\.0000,
+# Y wall: the same towards -Y
+MATCH STRAIGHT_FEED\(11\.0000, 9\.0000, -5\.0000,
+MATCH STRAIGHT_PROBE\(11\.0000, 4\.0000, -5\.0000,
+MATCH STRAIGHT_TRAVERSE\(6\.0000, 4\.0000, 0\.0000,
 MATCH SET_G5X_OFFSET\(1, 5\.0000, 3\.0000, 0\.0000,
 MATCH probe_corner_in: X0 Y0 set at the corner, was X5\.000 Y3\.000
 NOMATCH abort

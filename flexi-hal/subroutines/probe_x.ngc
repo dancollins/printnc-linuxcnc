@@ -35,9 +35,9 @@ o<probe_x> sub
 
   o120 if [#3 EQ 0]
     G10 L20 P0 X[#<_x> - #<_probe_x>]
-    (DEBUG, probe_x: X0 set at the face, was X#<_probe_x>)
+    (DEBUG, probe_x: X0 set at the face, was X%.3f#<_probe_x>)
   o120 else
-    (DEBUG, probe_x: face at X#<_probe_x>)
+    (DEBUG, probe_x: face at X%.3f#<_probe_x>)
   o120 endif
 
   M72

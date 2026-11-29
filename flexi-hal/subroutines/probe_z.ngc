@@ -37,9 +37,9 @@ o<probe_z> sub
 
   o120 if [#2 EQ 0]
     G10 L20 P0 Z[#<_z> - #<_probe_z>]
-    (DEBUG, probe_z: Z0 set at the surface, was Z#<_probe_z>)
+    (DEBUG, probe_z: Z0 set at the surface, was Z%.3f#<_probe_z>)
   o120 else
-    (DEBUG, probe_z: surface at Z#<_probe_z>)
+    (DEBUG, probe_z: surface at Z%.3f#<_probe_z>)
   o120 endif
 
   M72

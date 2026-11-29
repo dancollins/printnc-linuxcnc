@@ -22,7 +22,7 @@
 o<change> sub
 
   o100 if [#<selected_tool> EQ #5400]
-    (DEBUG, M6: T%d[#<selected_tool>] is already loaded)
+    (DEBUG, M6: T%d#<selected_tool> is already loaded)
     o<change> return [1]
   o100 endif
 
@@ -40,7 +40,7 @@ o<change> sub
   G53 G0 Z0
   G53 G0 X#<_ini[CHANGE_POSITION]X> Y#<_ini[CHANGE_POSITION]Y>
 
-  (DEBUG, M6: insert T%d[#<selected_tool>], then press resume)
+  (DEBUG, M6: insert T%d#<selected_tool>, then press resume)
   M0                   ; wait for the tool to be swapped
   M6                   ; built-in change: records the new tool
 

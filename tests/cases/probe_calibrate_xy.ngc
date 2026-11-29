@@ -13,6 +13,6 @@ G21 G90 G10 L2 P1 X0 Y0 Z0
 #<_sim_ball_y> = 1.95
 G0 X20.5 Y14.5 Z13
 o<probe_calibrate> call [8]
-(DEBUG, stored #3001 #3002)
+(DEBUG, stored %.3f#3001 %.3f#3002)
 o<probe_boss> call [8] [0] [0] [1]
 M2

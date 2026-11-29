@@ -126,9 +126,9 @@ o<probe_angle> sub
 
   o340 if [#6 EQ 0]
     G10 L2 P0 R#<_probe_rotation>
-    (DEBUG, probe_angle: face at #<_probe_angle> deg over #<n> points, straight to #<worst> mm; rotation #<r0> -> #<_probe_rotation> deg)
+    (DEBUG, probe_angle: face at %.3f#<_probe_angle> deg over %d#<n> points, straight to %.3f#<worst> mm; rotation %.3f#<r0> -> %.3f#<_probe_rotation> deg)
   o340 else
-    (DEBUG, probe_angle: face at #<_probe_angle> deg over #<n> points, straight to #<worst> mm; rotation is #<r0> deg, would be #<_probe_rotation>)
+    (DEBUG, probe_angle: face at %.3f#<_probe_angle> deg over %d#<n> points, straight to %.3f#<worst> mm; rotation is %.3f#<r0> deg, would be %.3f#<_probe_rotation>)
   o340 endif
 
   M72

@@ -1,11 +1,11 @@
 FAKE probe
-MATCH 0\.000000 deg: centre X19\.913397 Y14\.950000
-MATCH turn the spindle clockwise to 90\.000000 deg, then press resume
+MATCH 0\.0 deg: centre X19\.913 Y14\.950
+MATCH turn the spindle clockwise to 90\.0 deg, then press resume
 MATCH PROGRAM_STOP
-MATCH turn the spindle clockwise to 180\.000000 deg
-MATCH turn the spindle clockwise to 270\.000000 deg
-MATCH turn the spindle clockwise to 0\.000000 deg
-MATCH ball is 0\.100000 mm off the spindle axis at 0 deg: X0\.086603 Y0\.050000; move it the other way. With n below 5 this includes the probe seat pattern; 0 deg repeated to 0.000000
+MATCH turn the spindle clockwise to 180\.0 deg
+MATCH turn the spindle clockwise to 270\.0 deg
+MATCH turn the spindle clockwise to 0\.0 deg
+MATCH ball is 0\.100 mm off the spindle axis at 0 deg: X0\.087 Y0\.050; move it the other way. With n below 5 this includes the probe seat pattern; 0 deg repeated to 0.000
 COUNT 4 PROGRAM_STOP
 NOMATCH abort
 MAXPROBE 10

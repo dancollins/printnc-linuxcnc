@@ -60,7 +60,7 @@ o<probe_calibrate> sub
   ; stylus that needs calibrating.
   o130 if [[ABS[#<_probe_size_x> - #<pin>] GT 0.5] OR [ABS[#<_probe_size_y> - #<pin>] GT 0.5]]
     M72
-    (DEBUG, probe_calibrate: measured X#<_probe_size_x> Y#<_probe_size_y> for a #<pin> pin)
+    (DEBUG, probe_calibrate: measured X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y> for a %.3f#<pin> pin)
     (abort, probe_calibrate: measured size is more than 0.5 mm off pin_dia, check the pin and pin_dia)
   o130 endif
 
@@ -69,7 +69,7 @@ o<probe_calibrate> sub
   G10 L1 P99 R[[#<new_x> + #<new_y>] / 4]
   M72
 
-  (DEBUG, probe_calibrate: stylus X #<old_x> to #<new_x>, Y #<old_y> to #<new_y>; pin measured X#<_probe_size_x> Y#<_probe_size_y>)
+  (DEBUG, probe_calibrate: stylus X %.4f#<old_x> to %.4f#<new_x>, Y %.4f#<old_y> to %.4f#<new_y>; pin measured X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>)
 
 o<probe_calibrate> endsub
 M2

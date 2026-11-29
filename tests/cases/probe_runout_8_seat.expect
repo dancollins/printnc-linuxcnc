@@ -1,5 +1,5 @@
 FAKE probe
-MATCH turn the spindle clockwise to 315\.000000 deg
-MATCH ball is 0\.100000 mm off the spindle axis at 0 deg: X0.08660[23] Y0.050000; move it the other way. Probe seat pattern 0.025000 mm; 0 deg repeated to 0\.000000
+MATCH turn the spindle clockwise to 315\.0 deg
+MATCH ball is 0\.100 mm off the spindle axis at 0 deg: X0\.087 Y0.050; move it the other way. Probe seat pattern 0.025 mm; 0 deg repeated to 0\.000
 COUNT 8 PROGRAM_STOP
 NOMATCH abort

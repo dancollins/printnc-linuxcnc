@@ -44,9 +44,9 @@ o<probe_boss> sub
 
   o140 if [#4 EQ 0]
     G10 L20 P0 X[#<_x> - #<_probe_x>] Y[#<_y> - #<_probe_y>]
-    (DEBUG, probe_boss: X0 Y0 set at the centre, was X#<_probe_x> Y#<_probe_y>; size X#<_probe_size_x> Y#<_probe_size_y>)
+    (DEBUG, probe_boss: X0 Y0 set at the centre, was X%.3f#<_probe_x> Y%.3f#<_probe_y>; size X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>)
   o140 else
-    (DEBUG, probe_boss: centre X#<_probe_x> Y#<_probe_y>, size X#<_probe_size_x> Y#<_probe_size_y>, top Z#<_probe_z>)
+    (DEBUG, probe_boss: centre X%.3f#<_probe_x> Y%.3f#<_probe_y>, size X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>, top Z%.3f#<_probe_z>)
   o140 endif
 
   M72

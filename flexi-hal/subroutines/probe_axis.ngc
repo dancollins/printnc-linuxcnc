@@ -79,7 +79,7 @@ o<probe_axis> sub
     #<_probe_spread> = [#<hi> - #<lo>]
     #<ok> = [#<_probe_spread> LE [#<_ini[PROBE]MAX_SPREAD> + 0.0001]]
     o250 if [[#<ok> EQ 0] AND [#<attempt> EQ 1]]
-      (DEBUG, probe: touches spread #<_probe_spread> mm, measuring again)
+      (DEBUG, probe: touches spread %.3f#<_probe_spread> mm, measuring again)
     o250 endif
     #<attempt> = [#<attempt> + 1]
   o200 while [[#<ok> EQ 0] AND [#<attempt> LE 2]]

@@ -106,9 +106,9 @@ o<probe_corner> sub
 
   o150 if [#3 EQ 0]
     G10 L20 P0 X[#<_x> - #<ex>] Y[#<_y> - #<ey>] Z[#<_z> - #<top>]
-    (DEBUG, probe_corner: X0 Y0 Z0 set at the corner, was X#<ex> Y#<ey> Z#<top>; rotation #<rot> deg)
+    (DEBUG, probe_corner: X0 Y0 Z0 set at the corner, was X%.3f#<ex> Y%.3f#<ey> Z%.3f#<top>; rotation %.3f#<rot> deg)
   o150 else
-    (DEBUG, probe_corner: corner at X#<ex> Y#<ey> Z#<top>; rotation #<rot> deg)
+    (DEBUG, probe_corner: corner at X%.3f#<ex> Y%.3f#<ey> Z%.3f#<top>; rotation %.3f#<rot> deg)
   o150 endif
 
   M72

@@ -1,4 +1,4 @@
 FAKE probe
 MATCH SET_XY_ROTATION\(2\.5000\)
-MATCH rotation 2\.000000 -> 2\.500000 deg
+MATCH rotation 2\.000 -> 2\.500 deg
 NOMATCH abort

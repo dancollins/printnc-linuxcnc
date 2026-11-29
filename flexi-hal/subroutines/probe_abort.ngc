@@ -32,7 +32,7 @@ o<probe_abort> sub
   o110 elseif [#<_probe_err> EQ 3]
     (abort, probe: probe touching before a probing move)
   o110 elseif [#<_probe_err> EQ 4]
-    (DEBUG, probe: measuring touches spread #<_probe_spread> mm)
+    (DEBUG, probe: measuring touches spread %.3f#<_probe_spread> mm)
     (abort, probe: measuring touches spread more than [PROBE]MAX_SPREAD, twice)
   o110 else
     (abort, probe: probing failed)

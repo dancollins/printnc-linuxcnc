@@ -30,7 +30,7 @@ o<tool_touchoff> sub
   #<length> = [#<_value> - #3000]
   G10 L1 P#<tool> Z#<length>
   G43 H#<tool>
-  (DEBUG, tool_touchoff: T%d[#<tool>] length %.3f[#<length>] mm)
+  (DEBUG, tool_touchoff: T%d#<tool> length %.3f#<length> mm)
 
 o<tool_touchoff> endsub
 M2

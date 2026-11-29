@@ -71,7 +71,7 @@ o<probe_runout> sub
   o200 while [#<k> LE #<n>]
     #<_probe_runout_angle> = [[#<k> MOD #<n>] * 360 / #<n>]
     o210 if [#<k> GT 0]
-      (DEBUG, probe_runout: turn the spindle clockwise to #<_probe_runout_angle> deg, then press resume)
+      (DEBUG, probe_runout: turn the spindle clockwise to %.1f#<_probe_runout_angle> deg, then press resume)
       M0
     o210 endif
 
@@ -82,7 +82,7 @@ o<probe_runout> sub
     o220 endif
     #[4001 + #<k>] = #<_probe_x>
     #[4041 + #<k>] = #<_probe_y>
-    (DEBUG, probe_runout: #<_probe_runout_angle> deg: centre X#<_probe_x> Y#<_probe_y>, size X#<_probe_size_x> Y#<_probe_size_y>)
+    (DEBUG, probe_runout: %.1f#<_probe_runout_angle> deg: centre X%.3f#<_probe_x> Y%.3f#<_probe_y>, size X%.3f#<_probe_size_x> Y%.3f#<_probe_size_y>)
 
     #<k> = [#<k> + 1]
   o200 endwhile
@@ -127,9 +127,9 @@ o<probe_runout> sub
   M72
 
   o320 if [#<n> GE 5]
-    (DEBUG, probe_runout: ball is #<_runout> mm off the spindle axis at 0 deg: X#<_runout_x> Y#<_runout_y>; move it the other way. Probe seat pattern #<_runout_seat> mm; 0 deg repeated to #<repeat>)
+    (DEBUG, probe_runout: ball is %.3f#<_runout> mm off the spindle axis at 0 deg: X%.3f#<_runout_x> Y%.3f#<_runout_y>; move it the other way. Probe seat pattern %.3f#<_runout_seat> mm; 0 deg repeated to %.3f#<repeat>)
   o320 else
-    (DEBUG, probe_runout: ball is #<_runout> mm off the spindle axis at 0 deg: X#<_runout_x> Y#<_runout_y>; move it the other way. With n below 5 this includes the probe seat pattern; 0 deg repeated to #<repeat>)
+    (DEBUG, probe_runout: ball is %.3f#<_runout> mm off the spindle axis at 0 deg: X%.3f#<_runout_x> Y%.3f#<_runout_y>; move it the other way. With n below 5 this includes the probe seat pattern; 0 deg repeated to %.3f#<repeat>)
   o320 endif
 
 o<probe_runout> endsub

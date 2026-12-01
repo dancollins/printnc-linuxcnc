@@ -2,21 +2,32 @@
 # hal_input and connects the controller to the xb-* signals here; without a
 # controller they have no writer and stay at 0/FALSE, so nothing moves.
 #
-#   Hold LB        enable: nothing jogs or resumes unless it's held
-#   Left stick     jog X/Y, speed proportional to the stick
-#   Right stick    up/down: jog Z
-#   Hold RB too    fast stick jog and the big step ([XBOX] settings)
-#   D-pad          step X/Y by one increment per press
-#   Y / A          step Z up/down by one increment per press
-#   Start          resume (with LB)
-#   Back           pause (feed hold)
-#   B              abort, like Escape
+#   Hold LB          enable: nothing jogs, probes or resumes unless it's held
+#   Left stick       jog X/Y, speed proportional to the stick
+#   Right stick      up/down: jog Z
+#   Hold RB too      fast stick jog and the big step ([XBOX] settings)
+#   D-pad            step X/Y by one increment per press
+#   Y / A            step Z up/down by one increment per press
+#   Start            resume (with LB)
+#   Back             pause (feed hold)
+#   B                abort, like Escape
+#
+#   Hold LB + LT     probing, with the probe (T99) loaded; sticks and steps
+#                    are off while LT is held. Each sets zero:
+#     A              probe_z: Z0 on the surface below
+#     D-pad          probe the face in that direction (start over the edge)
+#                    and set X0 or Y0 on it
 #
 # Jogging goes through halui, so it only works when LinuxCNC would let you
-# jog from the keyboard (machine on, homed, not running a program).
+# jog from the keyboard (machine on, homed, not running a program). The
+# probes are MDI commands ([HALUI] in the ini), so they need the same.
 
 loadrt mux2 names=xb_jog_x,xb_jog_y,xb_jog_z,xb_speed,xb_step
-loadrt and2 names=xb_xp,xb_xm,xb_yp,xb_ym,xb_zp,xb_zm,xb_resume
+loadrt and2 names=xb_xp,xb_xm,xb_yp,xb_ym,xb_zp,xb_zm,xb_resume,xb_jog_en,xb_probe_en,xb_pz,xb_pl,xb_pr,xb_pb,xb_pf
+loadrt not names=xb_not_lt
+addf xb_not_lt servo-thread
+addf xb_jog_en servo-thread
+addf xb_probe_en servo-thread
 addf xb_jog_x servo-thread
 addf xb_jog_y servo-thread
 addf xb_jog_z servo-thread
@@ -29,6 +40,11 @@ addf xb_ym servo-thread
 addf xb_zp servo-thread
 addf xb_zm servo-thread
 addf xb_resume servo-thread
+addf xb_pz servo-thread
+addf xb_pl servo-thread
+addf xb_pr servo-thread
+addf xb_pb servo-thread
+addf xb_pf servo-thread
 
 # Speeds (mm/min) and steps (mm), slow/fast picked by RB
 setp xb_speed.in0 [XBOX]SLOW_SPEED
@@ -42,10 +58,15 @@ net xb-jog-step xb_step.out => halui.axis.x.increment halui.axis.y.increment hal
 # this fraction of full deflection.
 setp halui.axis.jog-deadband [XBOX]DEADBAND
 
-# LB enable: the sticks only reach halui while it's held (mux2 passes in1
-# when sel is TRUE, otherwise in0, which is 0), and the step and resume
-# buttons only count with it.
-net xb-enable => xb_jog_x.sel xb_jog_y.sel xb_jog_z.sel xb_xp.in0 xb_xm.in0 xb_yp.in0 xb_ym.in0 xb_zp.in0 xb_zm.in0 xb_resume.in0
+# LB enables. With LT held too it's the probing chord, and jogging is off,
+# so the buttons the probes share (A, the d-pad) can't also jog.
+net xb-enable => xb_jog_en.in0 xb_probe_en.in0 xb_resume.in0
+net xb-lt => xb_not_lt.in xb_probe_en.in1
+net xb-not-lt xb_not_lt.out => xb_jog_en.in1
+# The sticks only reach halui while jogging is enabled (mux2 passes in1 when
+# sel is TRUE, otherwise in0, which is 0), and the steps only count then.
+net xb-jog-en xb_jog_en.out => xb_jog_x.sel xb_jog_y.sel xb_jog_z.sel xb_xp.in0 xb_xm.in0 xb_yp.in0 xb_ym.in0 xb_zp.in0 xb_zm.in0
+net xb-probe-en xb_probe_en.out => xb_pz.in0 xb_pl.in0 xb_pr.in0 xb_pb.in0 xb_pf.in0
 
 # Stick jog
 net xb-stick-x => xb_jog_x.in1
@@ -55,19 +76,26 @@ net xb-jog-x xb_jog_x.out => halui.axis.x.analog
 net xb-jog-y xb_jog_y.out => halui.axis.y.analog
 net xb-jog-z xb_jog_z.out => halui.axis.z.analog
 
-# Steps
-net xb-dpad-right => xb_xp.in1
-net xb-dpad-left => xb_xm.in1
-net xb-dpad-up => xb_yp.in1
-net xb-dpad-down => xb_ym.in1
+# Steps, and the same buttons for the probes
+net xb-dpad-right => xb_xp.in1 xb_pr.in1
+net xb-dpad-left => xb_xm.in1 xb_pl.in1
+net xb-dpad-up => xb_yp.in1 xb_pb.in1
+net xb-dpad-down => xb_ym.in1 xb_pf.in1
 net xb-z-up => xb_zp.in1
-net xb-z-down => xb_zm.in1
+net xb-z-down => xb_zm.in1 xb_pz.in1
 net xb-step-xp xb_xp.out => halui.axis.x.increment-plus
 net xb-step-xm xb_xm.out => halui.axis.x.increment-minus
 net xb-step-yp xb_yp.out => halui.axis.y.increment-plus
 net xb-step-ym xb_ym.out => halui.axis.y.increment-minus
 net xb-step-zp xb_zp.out => halui.axis.z.increment-plus
 net xb-step-zm xb_zm.out => halui.axis.z.increment-minus
+
+# Probes: the [HALUI] MDI_COMMAND lines, in order
+net xb-probe-z xb_pz.out => halui.mdi-command-00
+net xb-probe-left xb_pl.out => halui.mdi-command-01
+net xb-probe-right xb_pr.out => halui.mdi-command-02
+net xb-probe-back xb_pb.out => halui.mdi-command-03
+net xb-probe-front xb_pf.out => halui.mdi-command-04
 
 # Program
 net xb-start => xb_resume.in1

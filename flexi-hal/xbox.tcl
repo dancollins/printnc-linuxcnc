@@ -16,6 +16,8 @@ if {[catch {loadusr -W hal_input -KA X-Box} err]} {
 
     net xb-enable input.0.btn-tl
     net xb-fast input.0.btn-tr
+    # LT is analog, -1 at rest to +1 pressed: past halfway counts
+    net xb-lt input.0.abs-z-is-pos
     net xb-stick-x input.0.abs-x-position
     net xb-stick-y input.0.abs-y-position
     net xb-stick-z input.0.abs-ry-position

@@ -1,0 +1,77 @@
+# Xbox 360 controller (wired USB): the realtime side. xbox.tcl loads
+# hal_input and connects the controller to the xb-* signals here; without a
+# controller they have no writer and stay at 0/FALSE, so nothing moves.
+#
+#   Hold LB        enable: nothing jogs or resumes unless it's held
+#   Left stick     jog X/Y, speed proportional to the stick
+#   Right stick    up/down: jog Z
+#   Hold RB too    fast stick jog and the big step ([XBOX] settings)
+#   D-pad          step X/Y by one increment per press
+#   Y / A          step Z up/down by one increment per press
+#   Start          resume (with LB)
+#   Back           pause (feed hold)
+#   B              abort, like Escape
+#
+# Jogging goes through halui, so it only works when LinuxCNC would let you
+# jog from the keyboard (machine on, homed, not running a program).
+
+loadrt mux2 names=xb_jog_x,xb_jog_y,xb_jog_z,xb_speed,xb_step
+loadrt and2 names=xb_xp,xb_xm,xb_yp,xb_ym,xb_zp,xb_zm,xb_resume
+addf xb_jog_x servo-thread
+addf xb_jog_y servo-thread
+addf xb_jog_z servo-thread
+addf xb_speed servo-thread
+addf xb_step servo-thread
+addf xb_xp servo-thread
+addf xb_xm servo-thread
+addf xb_yp servo-thread
+addf xb_ym servo-thread
+addf xb_zp servo-thread
+addf xb_zm servo-thread
+addf xb_resume servo-thread
+
+# Speeds (mm/min) and steps (mm), slow/fast picked by RB
+setp xb_speed.in0 [XBOX]SLOW_SPEED
+setp xb_speed.in1 [XBOX]FAST_SPEED
+setp xb_step.in0 [XBOX]STEP
+setp xb_step.in1 [XBOX]FAST_STEP
+net xb-fast => xb_speed.sel xb_step.sel
+net xb-jog-speed xb_speed.out => halui.axis.jog-speed
+net xb-jog-step xb_step.out => halui.axis.x.increment halui.axis.y.increment halui.axis.z.increment
+# Sticks rest a little off centre (up to about 0.12); ignore anything below
+# this fraction of full deflection.
+setp halui.axis.jog-deadband [XBOX]DEADBAND
+
+# LB enable: the sticks only reach halui while it's held (mux2 passes in1
+# when sel is TRUE, otherwise in0, which is 0), and the step and resume
+# buttons only count with it.
+net xb-enable => xb_jog_x.sel xb_jog_y.sel xb_jog_z.sel xb_xp.in0 xb_xm.in0 xb_yp.in0 xb_ym.in0 xb_zp.in0 xb_zm.in0 xb_resume.in0
+
+# Stick jog
+net xb-stick-x => xb_jog_x.in1
+net xb-stick-y => xb_jog_y.in1
+net xb-stick-z => xb_jog_z.in1
+net xb-jog-x xb_jog_x.out => halui.axis.x.analog
+net xb-jog-y xb_jog_y.out => halui.axis.y.analog
+net xb-jog-z xb_jog_z.out => halui.axis.z.analog
+
+# Steps
+net xb-dpad-right => xb_xp.in1
+net xb-dpad-left => xb_xm.in1
+net xb-dpad-up => xb_yp.in1
+net xb-dpad-down => xb_ym.in1
+net xb-z-up => xb_zp.in1
+net xb-z-down => xb_zm.in1
+net xb-step-xp xb_xp.out => halui.axis.x.increment-plus
+net xb-step-xm xb_xm.out => halui.axis.x.increment-minus
+net xb-step-yp xb_yp.out => halui.axis.y.increment-plus
+net xb-step-ym xb_ym.out => halui.axis.y.increment-minus
+net xb-step-zp xb_zp.out => halui.axis.z.increment-plus
+net xb-step-zm xb_zm.out => halui.axis.z.increment-minus
+
+# Program
+net xb-start => xb_resume.in1
+net xb-resume xb_resume.out => halui.program.resume
+net xb-pause => halui.program.pause
+# abort is shared with the spindle interlock (remora-flexi.hal)
+net xb-abort => abort_or.in1

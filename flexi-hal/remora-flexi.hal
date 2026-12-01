@@ -60,7 +60,10 @@
 	net spindle-on spindle_on_gate.out => vfd.spindle-on
 	net spindle-forward spindle_fwd_gate.out => vfd.spindle-forward
 	net spindle-reverse spindle_rev_gate.out => vfd.spindle-reverse
-	net probe-spin probe_spin.out => halui.abort probe_spin_msg.trigger
+	# halui.abort is shared with the controller's B button (xbox.hal)
+	net probe-spin probe_spin.out => abort_or.in0 probe_spin_msg.trigger
+	net abort abort_or.out => halui.abort
+	addf abort_or servo-thread
 
 # estop loopback, SPI comms enable and feedback
 	net user-enable-out iocontrol.0.user-enable-out => flexi.SPI-enable
@@ -166,7 +169,7 @@
 	# touch-offs use the toolsetter. The probe's own touch-off (M6 T99)
 	# selects the probe for its measuring touches, so its reference is the
 	# probe's trip point (ts_probe).
-	loadrt or2 names=probe_or,probe_hold
+	loadrt or2 names=probe_or,probe_hold,abort_or
 	addf probe_unselected servo-thread 2
 	addf probe_gate servo-thread 3
 	addf ts_gate servo-thread 4

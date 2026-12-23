@@ -60,7 +60,7 @@
 	net spindle-on spindle_on_gate.out => vfd.spindle-on
 	net spindle-forward spindle_fwd_gate.out => vfd.spindle-forward
 	net spindle-reverse spindle_rev_gate.out => vfd.spindle-reverse
-	# halui.abort is shared with the controller's B button (xbox.hal)
+	# halui.abort via abort_or: its in1 is free for another abort source (a pendant button)
 	net probe-spin probe_spin.out => abort_or.in0 probe_spin_msg.trigger
 	net abort abort_or.out => halui.abort
 	addf abort_or servo-thread

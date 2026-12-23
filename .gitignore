@@ -5,3 +5,4 @@ __pycache__/
 # Written by LinuxCNC and its tools while running
 flexi-hal/linuxcnc.var.bak
 flexi-hal/halshow.preferences
+flexi-hal/autosave.halscope

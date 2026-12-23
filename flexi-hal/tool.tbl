@@ -1,27 +1,14 @@
-T1   P1   D+0.125000 Z+0.511000 ;1/8 end mill 
-T2   P2   D+0.062500 Z+0.100000 ;1/16 end mill 
-T3   P3   D+0.201000 Z+1.273000 ;#7 tap drill 
-T99999 P99999 Z+0.100000 ;big tool number 
-T4   P4   ;Added 20220921 
-T5   P5   ;Added 20220921 
-T6   P6   ;Added 20220921 
-T7   P7   ;Added 20220921 
-T8   P8   ;Added 20220921 
-T9   P9   ;Added 20220921 
-T10  P10  ;Added 20220921 
-T11  P11  ;Added 20220921 
-T12  P12  ;Added 20220921 
-T13  P13  ;Added 20220921 
-T14  P14  ;Added 20220921 
-T15  P15  ;Added 20220921 
-T16  P16  ;Added 20220921 
-T17  P17  ;Added 20220921 
-T18  P18  ;Added 20220921 
-T19  P19  ;Added 20220921 
-T20  P20  ;Added 20220921 
-T21  P21  ;Added 20220921 
-T22  P22  ;Added 20220921 
-T23  P23  ;Added 20220921 
-T24  P24  ;Added 20220921 
-T25  P25  ;Added 20220921 
-T99  P99  D+1.710000 ;3D touch probe, 2 mm stylus
+T1   P1   D+10.000000 Z-7.780000 ; BAP300R
+T2   P2   D+6.000000 Z-33.640000 ; D6    1F L16 carbide
+T3   P3   D+6.000000 ; D6    2F L16 carbide
+T4   P4   D+4.000000 ; D4    1F L16 carbide
+T5   P5   D+3.175000 ; D1/8" 1F L12 carbide
+T10  P10  D+6.000000 ; D6    2F 90 degree chamfer mill
+T11  P11  D+4.000000 ; D4    2F spot drill
+T20  P20  D+1.800000 ; 1.8 mm drill HSS
+T21  P21  D+2.500000 ; 2.5 mm drill HSS
+T22  P22  D+5.000000 ; 5.0 mm drill HSS (M6 tap drill)
+T23  P23  D+5.500000 ; 5.5 mm drill HSS (M5 clearance)
+T30  P30  D+0.500000 ; R0.25 tapered ball carbide
+T31  P31  D+3.000000 ; R1.50 ball nose carbide
+T99  P99  D+1.696678 ; 3D touch probe, 2 mm stylus

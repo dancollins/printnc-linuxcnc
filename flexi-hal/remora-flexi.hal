@@ -30,6 +30,17 @@
 	net spindle-at-speed vfd.spindle-at-speed => spindle.0.at-speed
 	net spindle-comm-ok <= vfd.hycomm-ok
 
+# The VFD's readings, for the browser interface. It only reads LinuxCNC's
+# status, which has motion's inputs but not HAL pins, so they go through those.
+# [SPINDLE_DRIVE] in the ini says which input is which. When the VFD stops
+# answering the readings keep their last value, so they only count while
+# spindle-comm-ok is TRUE.
+	net spindle-current vfd.OutA => motion.analog-in-00
+	net spindle-rated-current vfd.rated-motor-current => motion.analog-in-01
+	net spindle-fb-scale-in => motion.analog-in-02
+	net spindle-voltage vfd.ACV => motion.analog-in-03
+	net spindle-comm-ok => motion.digital-in-03
+
 # Never spin the probe. With T99 loaded (iocontrol.0.tool-number = 99) the
 # spindle's on/forward/reverse never reach the VFD, and a spindle start
 # (M3/M4, or loading T99 with the spindle on) aborts the program with a

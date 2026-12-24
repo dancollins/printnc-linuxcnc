@@ -1,14 +1,14 @@
-T1   P1   D+10.000000 Z-7.780000 ; BAP300R
-T2   P2   D+6.000000 Z-33.640000 ; D6    1F L16 carbide
-T3   P3   D+6.000000 ; D6    2F L16 carbide
-T4   P4   D+4.000000 ; D4    1F L16 carbide
-T5   P5   D+3.175000 ; D1/8" 1F L12 carbide
-T10  P10  D+6.000000 ; D6    2F 90 degree chamfer mill
-T11  P11  D+4.000000 ; D4    2F spot drill
-T20  P20  D+1.800000 ; 1.8 mm drill HSS
-T21  P21  D+2.500000 ; 2.5 mm drill HSS
-T22  P22  D+5.000000 ; 5.0 mm drill HSS (M6 tap drill)
-T23  P23  D+5.500000 ; 5.5 mm drill HSS (M5 clearance)
-T30  P30  D+0.500000 ; R0.25 tapered ball carbide
-T31  P31  D+3.000000 ; R1.50 ball nose carbide
-T99  P99  D+1.696678 ; 3D touch probe, 2 mm stylus
+T1   P1   D+10.000000 Z-7.780000 ; 1F L10 flat
+T2   P2   D+6.000000 Z-33.640000 ; 1F L16 flat
+T3   P3   D+6.000000 ; 2F L16 flat
+T4   P4   D+4.000000 ; 1F L16 flat
+T5   P5   D+3.175000 ; 1F L12 flat
+T10  P10  D+6.000000 ; 2F chamfer
+T11  P11  D+4.000000 ; 2F spot
+T20  P20  D+1.800000 ; 2F drill
+T21  P21  D+2.500000 ; 2F drill
+T22  P22  D+5.000000 ; 2F drill
+T23  P23  D+5.500000 ; 2F drill
+T30  P30  D+0.500000 ; 2F L15 tapered-ball
+T31  P31  D+3.000000 ; L8 ball
+T99  P99  D+1.696678 ; probe

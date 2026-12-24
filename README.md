@@ -4,7 +4,10 @@ LinuxCNC configuration for my PrintNC router: an Expatria FlexiHAL running
 Remora firmware, driven by a Raspberry Pi 4 over SPI.
 
 `flexi-hal/` is the config directory from the Pi (`~/linuxcnc/configs/flexi-hal`).
-Start LinuxCNC with `flexi-hal/remora-flexi.ini`.
+On the Pi, the systemd user unit `linuxcnc` runs `flexi-hal/remora-flexi.ini` from
+boot. The unit and the browser interface come from
+[dancollins/linuxcnc-web](https://github.com/dancollins/linuxcnc-web). There is no
+Axis.
 
 ## Firmware
 
@@ -19,7 +22,7 @@ Tool changes are manual. `M6 Tn` stops the spindle and coolant (waiting for
 spin-down only if the spindle was running), goes up to machine Z max and
 over to the change position, and pauses with "insert T<n>, then press
 resume" (an `M0`, like `probe_runout`'s prompts). Swap the tool and press
-resume (Axis's resume, or a cycle start button), and it blows the
+resume (CYCLE START in the browser, or on the pendant), and it blows the
 toolsetter clean, touches the new tool off on it (blasting again after the
 first touch, then 3 slow measuring touches, averaged), applies its length
 (`G43`), and goes back to Z max over work X0 Y0. The program carries on
@@ -83,7 +86,7 @@ and every routine leaves G90/G91 and the feed as it found them.
 - **Arguments are positional;** a missing one (or 0) means the default, so
   to give a later one, fill in the earlier ones. The last is always
   `report`: left out, the routine sets the active work offset; `1` only
-  reports what it measured (in the Axis message area, and in `#<_probe_x>`,
+  reports what it measured (as a message in the browser, and in `#<_probe_x>`,
   `#<_probe_y>`, `#<_probe_z>`, `#<_probe_size_x>`, `#<_probe_size_y>`).
 - **Corners** are numbered clockwise seen from above with the front (-Y)
   towards you: 0 front-left, 1 back-left, 2 back-right, 3 front-right. For

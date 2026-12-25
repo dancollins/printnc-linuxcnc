@@ -1,7 +1,7 @@
 # load the realtime components
 
 	loadrt [KINS]KINEMATICS
-	loadrt [EMCMOT]EMCMOT base_period_nsec=[EMCMOT]BASE_PERIOD servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS
+	loadrt [EMCMOT]EMCMOT base_period_nsec=[EMCMOT]BASE_PERIOD servo_period_nsec=[EMCMOT]SERVO_PERIOD num_joints=[KINS]JOINTS num_dio=5
 
 	loadrt flexi PRU_base_freq=120000
 	loadrt estop_latch names=estop_latch
@@ -27,7 +27,16 @@
 	net spindle-speed-cmd vfd.speed-command <= spindle.0.speed-out
 	net spindle-fb-scale-in vfd.spindle-speed-fb => spindle_fb_scale.in
 	net spindle-speed-fb spindle_fb_scale.out => spindle.0.speed-in
-	net spindle-at-speed vfd.spindle-at-speed => spindle.0.at-speed
+# LinuxCNC holds the first feed move after an M3 until at-speed is TRUE, even
+# if the spindle has been stopped again since. The VFD is never at speed while
+# it's off, so a stopped spindle counts as at speed too, or that move would
+# wait forever. These run after motion-controller, so at-speed is FALSE again
+# before a move that follows an M3 is checked.
+	addf spindle_off servo-thread
+	addf spindle_ready servo-thread
+	net spindle-off spindle_off.out => spindle_ready.in1
+	net vfd-at-speed vfd.spindle-at-speed => spindle_ready.in0
+	net spindle-at-speed spindle_ready.out => spindle.0.at-speed
 	net spindle-comm-ok <= vfd.hycomm-ok
 
 # The VFD's readings, for the browser interface. It only reads LinuxCNC's
@@ -40,6 +49,7 @@
 	net spindle-fb-scale-in => motion.analog-in-02
 	net spindle-voltage vfd.ACV => motion.analog-in-03
 	net spindle-comm-ok => motion.digital-in-03
+	net spindle-at-speed => motion.digital-in-04
 
 # Never spin the probe. With T99 loaded (iocontrol.0.tool-number = 99) the
 # spindle's on/forward/reverse never reach the VFD, and a spindle start
@@ -49,7 +59,7 @@
 # If the probe has been taken out by hand, tell LinuxCNC with M61 Q0 G49.
 	loadrt conv_s32_float names=tool_number_f
 	loadrt wcomp names=probe_loaded
-	loadrt not names=probe_not_loaded,probe_unselected
+	loadrt not names=probe_not_loaded,probe_unselected,spindle_off
 	loadrt message names=probe_spin_msg messages="Spindle start refused: the probe T99 is loaded. Unload it with M6 or with M61 Q0 G49 if it is already out"
 	addf tool_number_f servo-thread
 	addf probe_loaded servo-thread
@@ -65,7 +75,7 @@
 	net tool-in-spindle-f tool_number_f.out => probe_loaded.in
 	net probe-loaded probe_loaded.out => probe_not_loaded.in probe_spin.in1
 	net probe-not-loaded probe_not_loaded.out => spindle_on_gate.in1 spindle_fwd_gate.in1 spindle_rev_gate.in1
-	net spindle-on-cmd spindle.0.on => spindle_on_gate.in0 probe_spin.in0
+	net spindle-on-cmd spindle.0.on => spindle_on_gate.in0 probe_spin.in0 spindle_off.in
 	net spindle-fwd-cmd spindle.0.forward => spindle_fwd_gate.in0
 	net spindle-rev-cmd spindle.0.reverse => spindle_rev_gate.in0
 	net spindle-on spindle_on_gate.out => vfd.spindle-on
@@ -180,7 +190,7 @@
 	# touch-offs use the toolsetter. The probe's own touch-off (M6 T99)
 	# selects the probe for its measuring touches, so its reference is the
 	# probe's trip point (ts_probe).
-	loadrt or2 names=probe_or,probe_hold,abort_or
+	loadrt or2 names=probe_or,probe_hold,abort_or,spindle_ready
 	addf probe_unselected servo-thread 2
 	addf probe_gate servo-thread 3
 	addf ts_gate servo-thread 4

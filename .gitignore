@@ -6,3 +6,4 @@ __pycache__/
 flexi-hal/linuxcnc.var.bak
 flexi-hal/halshow.preferences
 flexi-hal/autosave.halscope
+flexi-hal/toolsetter.log

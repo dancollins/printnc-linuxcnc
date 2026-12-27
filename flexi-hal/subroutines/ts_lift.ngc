@@ -1,0 +1,33 @@
+; ts_lift - lift off the toolsetter after a contact and wait for its signal
+; to go quiet. Used by ts_probe; not meant to be called on its own.
+;
+;   o<ts_lift> call
+;
+; The toolsetter's switch can go on flickering for a moment after it
+; releases. A flicker during the next measuring touch reads as a contact too
+; high, and one during a rapid stops it with "probe tripped during non-probe
+; move". So once clear (probe_axis_lift) this waits until the signal has
+; stayed released for 0.5 s, and gives up after 20 flickers.
+; Sets #<_probe_err> = 2 if it doesn't get clear or go quiet.
+
+o<ts_lift> sub
+
+  o<probe_axis_lift> call [2] [-1]
+  o100 if [#<_probe_err> NE 0]
+    o<ts_lift> return
+  o100 endif
+
+  #<flickers> = 0
+  o110 do
+    #<flickers> = [#<flickers> + 1]
+    M66 P0 L4 Q1                 ; released; #5399 is -1 if it hasn't in 1 s
+    o120 if [[#5399 EQ -1] OR [#<flickers> GT 20]]
+      #<_probe_err> = 2
+      o<ts_lift> return
+    o120 endif
+    M66 P0 L3 Q0.5               ; #5399 is -1 if no contact came
+    #<quiet> = [#5399 EQ -1]
+  o110 while [#<quiet> EQ 0]
+
+o<ts_lift> endsub
+M2

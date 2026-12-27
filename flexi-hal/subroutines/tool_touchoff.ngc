@@ -33,7 +33,7 @@ o<tool_touchoff> sub
   #<length> = [#<_value> - #3000 + #<_ini[TOOLSENSOR]TLO_CORRECTION>]
   G10 L1 P#<tool> Z#<length>
   G43 H#<tool>
-  (DEBUG, tool_touchoff: T%d#<tool> length %.3f#<length> mm)
+  (DEBUG, tool_touchoff: T%d#<tool> length %.3f#<length> mm, touches spread %.3f#<_ts_spread> mm)
 
 o<tool_touchoff> endsub
 M2

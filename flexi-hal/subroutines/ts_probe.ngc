@@ -23,9 +23,10 @@
 ; [TOOLSENSOR]Z_LIMIT. After that first touch it lifts off, blasts again
 ; (clearing anything the tool brought down), then makes [TOOLSENSOR]TOUCHES
 ; slow measuring touches and returns their mean. Lift-offs and the spread
-; limit use the [PROBE] settings. Ends back at machine Z max. Settings are
-; in the [TOOLSENSOR] section of the ini. Modal state is restored on every
-; exit.
+; limit use the [PROBE] settings. Every reading and the spread go to
+; toolsetter.log beside the ini, and the spread to #<_ts_spread>.
+; Ends back at machine Z max. Settings are in the [TOOLSENSOR] section of
+; the ini. Modal state is restored on every exit.
 
 o<ts_probe> sub
 
@@ -62,10 +63,11 @@ o<ts_probe> sub
   #<first> = #5063               ; the toolsetter's trip, current coordinates
 
   ; Lift off as the probe routines do (G38.5 until the switch releases, then
-  ; a protected move clear), so a switch that flickers as it lets go can't
-  ; trip "probe tripped during non-probe move".
+  ; a protected move clear), then wait for the switch to go quiet (ts_lift),
+  ; so one that flickers as it lets go can't trip "probe tripped during
+  ; non-probe move" or be taken for the next touch.
   #<_probe_err> = 0
-  o<probe_axis_lift> call [2] [-1]
+  o<ts_lift> call
   o115 if [#<_probe_err> NE 0]
     G53 G0 Z0
     o<ts_probe_end> call
@@ -84,7 +86,7 @@ o<ts_probe> sub
   o105 if [#1 EQ 1]
     M64 P1                     ; select the probe
     G4 P0.1                    ; let the selected input reach motion
-    o<probe_axis_lift> call [2] [-1]
+    o<ts_lift> call
     o106 if [#<_probe_err> NE 0]
       G53 G0 Z0
       o<ts_probe_end> call
@@ -131,7 +133,7 @@ o<ts_probe> sub
       o130 endif
       #<c> = [#5063 + #<off>]       ; #5063 is in current coordinates
 
-      o<probe_axis_lift> call [2] [-1]
+      o<ts_lift> call
       o150 if [#<_probe_err> NE 0]
         G53 G0 Z0
         o<ts_probe_end> call
@@ -147,9 +149,17 @@ o<ts_probe> sub
         #<hi> = #<c>
       o170 endif
       #<t> = [#<t> + 1]
+      (LOGAPPEND,toolsetter.log)
+      (LOG,T%d#5400 attempt %d#<attempt> touch %d#<t> machine Z %.3f#<c>)
+      (LOGCLOSE)
     o210 endwhile
 
     #<spread> = [#<hi> - #<lo>]
+    #<_ts_spread> = #<spread>
+    #<fast> = [#<first> + #<off>]
+    (LOGAPPEND,toolsetter.log)
+    (LOG,T%d#5400 attempt %d#<attempt> spread %.3f#<spread>, first fast touch %.3f#<fast>)
+    (LOGCLOSE)
     #<ok> = [#<spread> LE [#<_ini[PROBE]MAX_SPREAD> + 0.0001]]
     o220 if [[#<ok> EQ 0] AND [#<attempt> EQ 1]]
       (DEBUG, ts_probe: touches spread %.3f#<spread> mm, measuring again)
@@ -161,8 +171,7 @@ o<ts_probe> sub
     G53 G0 Z0
     o<ts_probe_end> call
     M72
-    (DEBUG, ts_probe: touches spread %.3f#<spread> mm)
-    (abort, ts_probe: measuring touches spread more than [PROBE]MAX_SPREAD, twice)
+    (abort, ts_probe: measuring touches spread %.3f#<spread> mm, more than [PROBE]MAX_SPREAD, twice)
   o230 endif
 
   #<trip> = [#<sum> / #<touches>]

@@ -9,25 +9,36 @@
 ;   1. if the probe is touching, G38.5 away (stops when it releases), for
 ;      up to [PROBE]RELEASE;
 ;   2. G38.3 away for [PROBE]BACKOFF of clearance. If the probe closes again
-;      on the way, that stops it without an error and it goes back to 1.
+;      on the way, that stops it without an error, and after a short wait
+;      for the switch to settle it goes back to 1.
 ; After a slow probe the stylus sits right on its trip point, and vibration
 ; or a single settling motor step can open and close it; the HAL release
-; hold (remora-flexi.hal) covers most of that, and this covers the rest.
-; Sets #<_probe_err> = 2 if it doesn't get clear in a few tries. G90 is the
-; caller's mode.
+; hold (remora-flexi.hal) covers most of that, and this covers the rest. A
+; switch that flickers stops the clearance move after next to no travel, so
+; what limits the retries is the distance lifted, [PROBE]RELEASE, with a
+; limit on tries only so it always ends.
+; Sets #<_probe_err> = 2 if it doesn't get clear. G90 is the caller's mode.
 
 o<probe_axis_lift> sub
 
   #<axis> = #1
   #<away> = [0 - #2]
   #<tries> = 0
+  #<x0> = #<_x>
+  #<y0> = #<_y>
+  #<z0> = #<_z>
 
   o100 do
     #<tries> = [#<tries> + 1]
-    o110 if [#<tries> GT 3]
-      #<_probe_err> = 2
-      o<probe_axis_lift> return
-    o110 endif
+    o105 if [#<tries> GT 1]
+      G4 P0.1
+      ; only one axis moves, so the sum is the distance lifted
+      #<lifted> = [ABS[#<_x> - #<x0>] + ABS[#<_y> - #<y0>] + ABS[#<_z> - #<z0>]]
+      o110 if [[#<lifted> GE #<_ini[PROBE]RELEASE>] OR [#<tries> GT 20]]
+        #<_probe_err> = 2
+        o<probe_axis_lift> return
+      o110 endif
+    o105 endif
 
     ; 1. release. G38.5 can't start with the probe already released,
     ;    hence the check.

@@ -1,0 +1,5 @@
+; An abort takes both the probe and the toolsetter out of motion's probe signal
+M64 P1
+M64 P2
+o<on_abort> call [8]
+M2

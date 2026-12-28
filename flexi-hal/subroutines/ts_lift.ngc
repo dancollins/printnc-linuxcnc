@@ -4,9 +4,8 @@
 ;   o<ts_lift> call
 ;
 ; The toolsetter's switch can go on flickering for a moment after it
-; releases. A flicker during the next measuring touch reads as a contact too
-; high, and one during a rapid stops it with "probe tripped during non-probe
-; move". So once clear (probe_axis_lift) this waits until the signal has
+; releases, and a flicker during the next measuring touch reads as a contact
+; too high. So once clear (probe_axis_lift) this waits until the signal has
 ; stayed released for 0.5 s, and gives up after 20 flickers.
 ; Sets #<_probe_err> = 2 if it doesn't get clear or go quiet.
 

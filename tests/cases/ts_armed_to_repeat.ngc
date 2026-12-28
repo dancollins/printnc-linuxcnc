@@ -1,0 +1,6 @@
+; The toolsetter is armed once the tool is over it and blown clean, right
+; before going down, and disarmed before the lift back to Z max
+G21 G90
+#3000 = -50
+o<ts_repeat> call [3]
+M2

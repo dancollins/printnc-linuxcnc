@@ -5,8 +5,9 @@
 ;   o<ts_probe> call [probe]
 ;   (result in #<_value>, machine coordinates)
 ;
-; Cutting tools are measured on the toolsetter (selected, see
-; remora-flexi.hal), so this returns the toolsetter's trip point.
+; Motion only listens to the toolsetter while it is armed (ts_arm): from when
+; the tool is over it, ready to go down, until the last touch is done.
+; Cutting tools are measured on it, so this returns the toolsetter's trip point.
 ; probe = 1 when touching off the probe (T99, from probe_ts_ref): the first,
 ; fast touch still uses the toolsetter, which always trips, so an unplugged
 ; probe (it reads clear, like one at rest) can't drive on down to Z_LIMIT.
@@ -30,11 +31,11 @@
 
 o<ts_probe> sub
 
-  ; A probing move started with the probe already touching is an error that
-  ; would skip the mode restore below, so check first, before changing modes.
-  M66 P0 L0
+  ; Stop before moving if the toolsetter is already pressed. It's read on its
+  ; own input (M66 P2), as it isn't armed yet.
+  M66 P2 L0
   o100 if [#5399 EQ 1]
-    (abort, ts_probe: probe input is already active, clear the toolsetter first)
+    (abort, ts_probe: the toolsetter is already pressed, clear it first)
   o100 endif
 
   M70                  ; save modal state; every exit below restores it (M72)
@@ -49,13 +50,14 @@ o<ts_probe> sub
   ; landed as the probing move started and it barely clicked.)
   o<ts_blast> call
 
+  o<ts_arm> call
+
   ; Probing happens in the current coordinates, so convert the machine Z
   ; limit using the offset between machine and current Z (TLO, G5x, G92).
   #<off> = [#<_abs_z> - #<_z>]
 
   G38.3 Z[#<_ini[TOOLSENSOR]Z_LIMIT> - #<off>] F#<_ini[TOOLSENSOR]FAST_FEED>
   o110 if [#5070 EQ 0]
-    G53 G0 Z0
     o<ts_probe_end> call
     M72
     (abort, ts_probe: no contact down to Z_LIMIT, is the tool too short or missing?)
@@ -64,12 +66,10 @@ o<ts_probe> sub
 
   ; Lift off as the probe routines do (G38.5 until the switch releases, then
   ; a protected move clear), then wait for the switch to go quiet (ts_lift),
-  ; so one that flickers as it lets go can't trip "probe tripped during
-  ; non-probe move" or be taken for the next touch.
+  ; so one that flickers as it lets go can't be taken for the next touch.
   #<_probe_err> = 0
   o<ts_lift> call
   o115 if [#<_probe_err> NE 0]
-    G53 G0 Z0
     o<ts_probe_end> call
     M72
     (abort, ts_probe: didn't release after the first touch)
@@ -84,11 +84,10 @@ o<ts_probe> sub
   ; still be touching after lifting clear of the toolsetter: lift again
   ; until it releases too.
   o105 if [#1 EQ 1]
-    M64 P1                     ; select the probe
+    M64 P1                     ; select the probe, which deselects the toolsetter
     G4 P0.1                    ; let the selected input reach motion
     o<ts_lift> call
     o106 if [#<_probe_err> NE 0]
-      G53 G0 Z0
       o<ts_probe_end> call
       M72
       (abort, ts_probe: the probe didn't release after the first touch)
@@ -111,7 +110,6 @@ o<ts_probe> sub
     o210 while [#<t> LT #<touches>]
       M66 P0 L0
       o120 if [#5399 EQ 1]
-        G53 G0 Z0
         o<ts_probe_end> call
         M72
         (abort, ts_probe: still triggered after backing off)
@@ -123,7 +121,6 @@ o<ts_probe> sub
       o125 endif
       G38.3 Z#<bottom> F#<_ini[TOOLSENSOR]SLOW_FEED>
       o130 if [#5070 EQ 0]
-        G53 G0 Z0
         o<ts_probe_end> call
         M72
         o135 if [#1 EQ 1]
@@ -135,7 +132,6 @@ o<ts_probe> sub
 
       o<ts_lift> call
       o150 if [#<_probe_err> NE 0]
-        G53 G0 Z0
         o<ts_probe_end> call
         M72
         (abort, ts_probe: didn't release after a measuring touch)
@@ -168,7 +164,6 @@ o<ts_probe> sub
   o200 while [[#<ok> EQ 0] AND [#<attempt> LE 2]]
 
   o230 if [#<ok> EQ 0]
-    G53 G0 Z0
     o<ts_probe_end> call
     M72
     (abort, ts_probe: measuring touches spread %.3f#<spread> mm, more than [PROBE]MAX_SPREAD, twice)
@@ -176,7 +171,6 @@ o<ts_probe> sub
 
   #<trip> = [#<sum> / #<touches>]
 
-  G53 G0 Z0
   o<ts_probe_end> call
   M72
 

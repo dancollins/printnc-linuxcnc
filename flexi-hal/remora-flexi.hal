@@ -5,7 +5,7 @@
 
 	loadrt flexi PRU_base_freq=120000
 	loadrt estop_latch names=estop_latch
-	loadrt and2 names=estop_ok_and,spindle_on_gate,spindle_fwd_gate,spindle_rev_gate,probe_spin,probe_gate,ts_gate
+	loadrt and2 names=estop_ok_and,spindle_on_gate,spindle_fwd_gate,spindle_rev_gate,probe_spin,probe_gate,ts_select,ts_gate
 
 
 # add the remora and motion functions to threads
@@ -182,21 +182,28 @@
 	# input so G-code can read it:
 	# M66 P1 the probe, M66 P2 the toolsetter. (HALT is the toolsetter's
 	# overtravel, in the e-stop chain.)
-	# Motion's probe signal, through the release filter below, is one or the
-	# other, selected by motion.digital-out-01: the toolsetter normally, the
-	# probe while it's selected (M64 P1). The 3D probing routines select it
-	# (probe_guard, after checking it reads clear) and select the toolsetter
-	# again when they finish (probe_disarm); on_abort does too. Tool
-	# touch-offs use the toolsetter. The probe's own touch-off (M6 T99)
-	# selects the probe for its measuring touches, so its reference is the
-	# probe's trip point (ts_probe).
+	# Motion's probe signal, through the release filter below, is neither of
+	# them unless it's selected, so a switch shaken by a heavy cut can't stop
+	# a job ("Probe tripped during non-probe move"):
+	#   M64 P1 (motion.digital-out-01) selects the probe
+	#   M64 P2 (motion.digital-out-02) selects the toolsetter, unless the
+	#          probe is selected too: the probe wins, never both
+	# The 3D probing routines select the probe (probe_guard, after checking it
+	# reads clear) and deselect it when they finish (probe_disarm). Touch-offs
+	# select the toolsetter once over it (ts_arm) and deselect both before
+	# leaving (ts_probe_end). The probe's own touch-off (M6 T99) also selects
+	# the probe for its measuring touches, so its reference is the probe's
+	# trip point (ts_probe). on_abort deselects both.
 	loadrt or2 names=probe_or,probe_hold,abort_or,spindle_ready
 	addf probe_unselected servo-thread 2
-	addf probe_gate servo-thread 3
-	addf ts_gate servo-thread 4
-	addf probe_or servo-thread 5
+	addf ts_select servo-thread 3
+	addf probe_gate servo-thread 4
+	addf ts_gate servo-thread 5
+	addf probe_or servo-thread 6
 	net probe-select motion.digital-out-01 => probe_gate.in1 probe_unselected.in
-	net probe-unselected probe_unselected.out => ts_gate.in1
+	net probe-unselected probe_unselected.out => ts_select.in1
+	net ts-select motion.digital-out-02 => ts_select.in0
+	net ts-selected ts_select.out => ts_gate.in1
 	net probe-stylus flexi.input.PROBE => probe_gate.in0 motion.digital-in-01
 	net toolsetter flexi.input.B_LIMIT.not => ts_gate.in0 motion.digital-in-02
 	net probe-stylus-gated probe_gate.out => probe_or.in0
@@ -211,12 +218,13 @@
 	# 30 ms) still reads touching, and the lift-off uses G38.5. They run right
 	# after flexi.read and the selection above.
 	loadrt dbounce names=probe_debounce
-	addf probe_debounce servo-thread 6
-	addf probe_hold servo-thread 7
+	addf probe_debounce servo-thread 7
+	addf probe_hold servo-thread 8
 	setp probe_debounce.delay 50
 	net probe_held probe_debounce.out => probe_hold.in1
 	net probe_input probe_hold.out => motion.probe-input
-	# Also on digital-in-00, so G-code can read it with M66 P0 L0 (probe routines check it)
+	# Also on digital-in-00, so G-code can read whichever is selected with
+	# M66 P0 L0 (the probe and touch-off routines check it)
 	net probe_input => motion.digital-in-00
 
 # Toolsetter airblast on AUX1, switched from G-code with M62/M63 P0 (or M64/M65 P0)

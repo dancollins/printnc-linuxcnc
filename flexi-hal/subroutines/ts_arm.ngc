@@ -1,0 +1,18 @@
+; ts_arm - put the toolsetter in motion's probe signal (motion.digital-out-02
+; on, see remora-flexi.hal). ts_probe and ts_repeat arm it once the tool is over
+; it, just before going down; ts_probe_end disarms it on every way out. Not
+; meant to be called on its own.
+;
+;   o<ts_arm> call
+;
+; The probe is deselected first, as it would keep the toolsetter out.
+
+o<ts_arm> sub
+
+  M66 P0 L0            ; wait for the moves before this to finish
+  M65 P1
+  M64 P2
+  G4 P0.1              ; let the selected input reach motion
+
+o<ts_arm> endsub
+M2

@@ -1,16 +1,22 @@
-; ts_probe_end - select the toolsetter again (motion.digital-out-01 off,
-; see remora-flexi.hal) after ts_probe's probe check tap, and on every way
-; out of ts_probe. Not meant to be called on its own.
+; ts_probe_end - take the toolsetter and the probe out of motion's probe signal
+; (motion.digital-out-02 and -01 off, see remora-flexi.hal), then lift to
+; machine Z max. Used on every way out of ts_probe and ts_repeat; not meant to
+; be called on its own. G90 is the caller's mode.
 ;
 ;   o<ts_probe_end> call
 ;
-; M65 switches straight away, so the M66 first waits for the moves before
-; it (the lift to Z max) to finish.
+; Deselected first, so a switch that shakes on the way up can't stop the lift.
+; M65 switches straight away, so the M66 before it waits for the moves before
+; it to finish. The M66 at the end waits for the lift: an abort message right
+; after it would otherwise cancel the lift and leave the tool down.
 
 o<ts_probe_end> sub
 
   M66 P0 L0            ; wait for the moves before this to finish
+  M65 P2
   M65 P1
+  G53 G0 Z0
+  M66 P0 L0            ; and for the lift
 
 o<ts_probe_end> endsub
 M2

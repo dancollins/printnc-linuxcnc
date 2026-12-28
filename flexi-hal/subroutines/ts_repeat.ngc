@@ -9,8 +9,9 @@
 ;
 ; Every reading goes to toolsetter.log beside the ini, then the average, the
 ; standard deviation and the spread, which are also shown. Works like
-; ts_probe - same position, feeds, lift-off and Z_LIMIT - but there is no
-; spread limit and the air blast is only at the start. Ends at machine Z max.
+; ts_probe - same position, feeds, lift-off, Z_LIMIT and arming the toolsetter
+; only while touching it - but there is no spread limit and the air blast is
+; only at the start. Ends at machine Z max.
 ; Not for the probe, T99.
 
 o<ts_repeat> sub
@@ -22,7 +23,7 @@ o<ts_repeat> sub
   o105 if [#5400 EQ 99]
     (abort, ts_repeat: T99 is the probe, load a tool or a dowel)
   o105 endif
-  M66 P0 L0
+  M66 P2 L0
   o110 if [#5399 EQ 1]
     (abort, ts_repeat: the toolsetter is already pressed, clear it first)
   o110 endif
@@ -33,10 +34,12 @@ o<ts_repeat> sub
   G53 G0 X#<_ini[TOOLSENSOR]X> Y#<_ini[TOOLSENSOR]Y>
   o<ts_blast> call
 
+  o<ts_arm> call
+
   #<off> = [#<_abs_z> - #<_z>]
   G38.3 Z[#<_ini[TOOLSENSOR]Z_LIMIT> - #<off>] F#<_ini[TOOLSENSOR]FAST_FEED>
   o120 if [#5070 EQ 0]
-    G53 G0 Z0
+    o<ts_probe_end> call
     M72
     (abort, ts_repeat: no contact down to Z_LIMIT, is the tool too short or missing?)
   o120 endif
@@ -44,7 +47,7 @@ o<ts_repeat> sub
   #<_probe_err> = 0
   o<ts_lift> call
   o130 if [#<_probe_err> NE 0]
-    G53 G0 Z0
+    o<ts_probe_end> call
     M72
     (abort, ts_repeat: didn't release after the first touch)
   o130 endif
@@ -57,12 +60,13 @@ o<ts_repeat> sub
   #<hi> = -1000000
   o200 while [#<n> LT #<touches>]
     o210 if [[#2 EQ 1] AND [#<n> GT 0]]
-      G53 G0 Z0
+      o<ts_probe_end> call
       G53 G0 X#<_ini[CHANGE_POSITION]X> Y#<_ini[CHANGE_POSITION]Y>
       G53 G0 X#<_ini[TOOLSENSOR]X> Y#<_ini[TOOLSENSOR]Y>
+      o<ts_arm> call
       G38.3 Z[#<above> - #<off>] F#<_ini[TOOLSENSOR]FAST_FEED>
       o215 if [#5070 EQ 1]
-        G53 G0 Z0
+        o<ts_probe_end> call
         M72
         (abort, ts_repeat: contact on the way back down, above the last lift-off)
       o215 endif
@@ -70,14 +74,14 @@ o<ts_repeat> sub
 
     G38.3 Z[#<first> - #<off> - #<_ini[PROBE]RELEASE>] F#<_ini[TOOLSENSOR]SLOW_FEED>
     o220 if [#5070 EQ 0]
-      G53 G0 Z0
+      o<ts_probe_end> call
       M72
       (abort, ts_repeat: no contact on a measuring touch)
     o220 endif
     #<c> = [#5063 + #<off>]
     o<ts_lift> call
     o230 if [#<_probe_err> NE 0]
-      G53 G0 Z0
+      o<ts_probe_end> call
       M72
       (abort, ts_repeat: didn't release after a measuring touch)
     o230 endif
@@ -107,7 +111,7 @@ o<ts_repeat> sub
   o260 endif
   #<spread> = [#<hi> - #<lo>]
 
-  G53 G0 Z0
+  o<ts_probe_end> call
   M72
   (LOGAPPEND,toolsetter.log)
   (LOG,test %d#3 T%d#5400 %d#<n> touches, away %d#2: average %.4f#<mean> deviation %.4f#<sd> spread %.4f#<spread> first fast touch %.4f#<first>)

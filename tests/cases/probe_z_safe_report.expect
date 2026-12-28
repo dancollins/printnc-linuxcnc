@@ -1,0 +1,9 @@
+FAKE probe
+MATCH surface at Z-20\.000
+MATCH CLEAR_AUX_OUTPUT_BIT\(1\)
+MATCH STRAIGHT_TRAVERSE\(10\.0000, 10\.0000, 50\.0000,
+MATCH ended at machine Z0\.000, work Z50\.000
+# the offset loaded at the start, the test's own, and that again at M2
+COUNT 3 SET_G5X_OFFSET\(1,
+COUNT 2 SET_G5X_OFFSET\(1, 0\.0000, 0\.0000, -50\.0000,
+NOMATCH abort

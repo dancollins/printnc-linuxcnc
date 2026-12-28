@@ -5,10 +5,13 @@
 ; than [PROBE]MAX_SEEK):
 ;   M6 T99
 ;   o<probe_z> call
-;   o<probe_z> call [retract] [report]
+;   o<probe_z> call [retract] [report] [safe]
 ;
 ;   retract  how far above the surface to finish (0 or left out = 5 mm)
 ;   report   0 or left out: set Z0 at the surface; 1: only report it
+;   safe     0 or left out: finish at the retract height; 1: then go on up to
+;            machine Z max, ready to jog. Only after a good probe: a failed
+;            one stops where it is.
 ;
 ; Feeds and search distance are in the [PROBE] section of the ini. The
 ; surface height (before any zeroing) is left in #<_probe_z>. Modal state
@@ -43,6 +46,13 @@ o<probe_z> sub
   o120 endif
 
   o<probe_disarm> call
+
+  ; Disarmed first: the probe is already clear, and a shake on this long
+  ; rapid must not read as a touch.
+  o130 if [#3 EQ 1]
+    G53 G0 Z0
+  o130 endif
+
   M72
 
 o<probe_z> endsub

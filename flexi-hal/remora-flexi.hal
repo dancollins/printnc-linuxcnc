@@ -169,6 +169,21 @@
 	net j0enable => flexi.output.STEP_EN
 	net j2enable => flexi.output.STEP_EN_Z
 
+# Jog speed
+# The pendant's wheel can drive an axis up to its velocity limit, so X and Y
+# get a lower one, [JOG]MAX_VELOCITY, while LinuxCNC is in its jogging
+# (teleop) mode, and their own in programs and MDI. jog-limit.sh connects
+# these to ini.x.max_velocity and ini.y.max_velocity.
+
+	loadrt mux2 names=jog_limit_x,jog_limit_y
+	addf jog_limit_x servo-thread
+	addf jog_limit_y servo-thread
+	setp jog_limit_x.in0 [AXIS_X]MAX_VELOCITY
+	setp jog_limit_x.in1 [JOG]MAX_VELOCITY
+	setp jog_limit_y.in0 [AXIS_Y]MAX_VELOCITY
+	setp jog_limit_y.in1 [JOG]MAX_VELOCITY
+	net jogging motion.teleop-mode => jog_limit_x.sel jog_limit_y.sel
+
 # Flood and mist outputs
 	net flood flexi.output.COOLANT <= iocontrol.0.coolant-flood
 	net mist flexi.output.MIST <= iocontrol.0.coolant-mist
